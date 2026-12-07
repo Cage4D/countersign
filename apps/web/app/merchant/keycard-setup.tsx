@@ -9,6 +9,7 @@ import type { KeyCardInfo } from "@/lib/keycard/types.ts";
 import { MIN_PASSPHRASE } from "@/lib/keycard/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { mk } from "@/lib/merchant.tsx";
+import { motionMs } from "@/lib/motion-tokens.ts";
 
 const CARD_ERRORS: Record<string, string> = {
   WRONG_PASSPHRASE: "That passphrase doesn't open this key card.",
@@ -143,24 +144,48 @@ const SOURCES = [
 ] as const;
 
 /**
- * Create / import as one segmented switch (a radio group): the selected side is filled, the other is plain, so
- * neither reads as a button waiting to be pressed. Arrow keys move between the two, like any radio group.
+ * Create / import as one segmented switch (a radio group): a dark pill with a lit rim sits under the chosen side and
+ * slides on a click (globals.css .cb-seg), so neither side reads as a button waiting to be pressed. Arrow keys move
+ * between the two, like any radio group, and the pill moves without animating. Nothing animates on first render.
  */
 function SourceSwitch({ mode, onChange }: { mode: "create" | "import"; onChange: (m: "create" | "import", focusField: boolean) => void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  // The slide is armed a frame after mount (so the first render never animates, and a change always meets a
+  // transition that's already in place). A keyboard change sets `instant` for that one change, then re-arms.
+  const [ready, setReady] = useState(false);
+  const [instant, setInstant] = useState(false);
+  const pill = useRef<HTMLSpanElement>(null);
+  /**
+   * A pointer change: a brief motion blur that follows the pill's speed. The slide is ease-out, so it's fastest at the
+   * start: the blur peaks early and is gone by the time the pill is ~95% of the way there.
+   */
+  const blur = () => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    pill.current?.animate?.([{ filter: "blur(0px)" }, { filter: "blur(1.5px)", offset: 0.12 }, { filter: "blur(0px)", offset: 0.5 }, { filter: "blur(0px)" }],
+      { duration: motionMs("--dur-move", 300), easing: "linear" });
+  };
+  useEffect(() => { const r = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(r); }, []);
+  useEffect(() => {
+    if (!instant) return;
+    let r = requestAnimationFrame(() => { r = requestAnimationFrame(() => setInstant(false)); });
+    return () => cancelAnimationFrame(r);
+  }, [instant, mode]);
   const onKey = (e: React.KeyboardEvent, i: number) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     e.preventDefault();
     const next = (i + 1) % SOURCES.length;
     refs.current[next]?.focus();
+    setInstant(true);
     onChange(SOURCES[next].mode, false); // arrows keep focus on the switch, like any radio group
   };
   return (
-    <div role="radiogroup" aria-label="Key card source" className="cb-seg">
+    <div role="radiogroup" aria-label="Key card source" className="cb-seg"
+      data-pos={SOURCES.findIndex(o => o.mode === mode)} data-ready={ready ? "" : undefined} data-instant={instant ? "" : undefined}>
+      <span ref={pill} className="cb-seg__pill" aria-hidden="true" />
       {SOURCES.map((o, i) => (
         <button key={o.mode} ref={el => { refs.current[i] = el; }} type="button" role="radio" className="cb-seg__opt"
           aria-checked={mode === o.mode} tabIndex={mode === o.mode ? 0 : -1}
-          onClick={() => onChange(o.mode, true)} onKeyDown={e => onKey(e, i)}>
+          onClick={e => { if (mode !== o.mode) { if (e.detail === 0) setInstant(true); else blur(); } onChange(o.mode, true); }} onKeyDown={e => onKey(e, i)}>
           {o.label}
         </button>
       ))}

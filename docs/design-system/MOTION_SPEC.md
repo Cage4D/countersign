@@ -41,6 +41,7 @@ Supporting moments:
 - Buttons: scale .97 on a pointer press (`--dur-press`, `--ease-out`). No scale on keyboard presses (`:focus-visible`), when disabled, or under reduced motion. Hover colour `--dur-hover` ease, only on devices that can hover. Focus rings never transition.
 - Primary (metallic) button: the chrome face holds still; a mouse hover sends one highlight sweep across it (`--dur-sheen`, `--ease-out`). No loop, no sweep back on leave.
 - StatusChip swap: on a status change (never on first render) the old icon fades out while the new one fades in from scale .9, `--dur-swap` (180ms) `--ease-out`, landing with the row's flash. Reduced motion: opacity only. CASHED gets no confetti and no bounce.
+- Segmented switch (key card Create new / Import a file): a black glass pill lit only by its rim (a fresnel edge) slides under the chosen side, `--dur-move` `--ease-out`, with a short motion blur (peak 1.5px early, gone by half-way) on a pointer change. Keyboard changes and reduced motion: it moves instantly. First render: no motion.
 - StepTracker: state change re-flows the pills over `--dur-move` with `--ease-in-out`, no overshoot.
 - ResultCard: the three counts land over `--dur-move` `--ease-out`, delays 0/50/80ms.
 - Caret: a 2px seal-blue blink at 1s steps(1) on live labels only.

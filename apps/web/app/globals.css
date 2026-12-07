@@ -317,13 +317,41 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 :is(.cb-chip, .cb-chip__out)[data-status=LAPSED] { --chip-ic: var(--status-closed); }
 .cb-chip[data-status=LAPSED] { color: var(--gloss-ink-2); }
 
-/* Segmented switch (key card: Create new / Import a file). The selected side is filled; the other is plain text. */
-.cb-seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-1); }
+/*
+ * Segmented switch (key card: Create new / Import a file). A recessed black track; the choice is a darker glass pill
+ * that slides under the labels. It's lit by its rim (a fresnel edge: brighter where the surface turns away, darkest in
+ * the middle), not by a fill, so it stays black and still reads clearly against the track.
+ * Equal columns, so the pill only ever translates (data-pos: which side). The slide (--dur-move --ease-out: it
+ * answers a click, so it starts fast) is armed a frame after mount (data-ready); a pointer change also gets a brief
+ * motion blur (WAAPI in SourceSwitch). Keyboard changes (data-instant, that one change only) and reduced motion: the
+ * pill simply moves. First render: no motion.
+ */
+.cb-seg {
+  position: relative; isolation: isolate; display: inline-grid; grid-template-columns: 1fr 1fr; align-self: flex-start;
+  gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #050505, #0c0c0c);
+  box-shadow: inset 0 1px 3px #000000cc, inset 0 -1px 0 #ffffff0a, 0 1px 0 #ffffff08;
+}
+.cb-seg__pill {
+  position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 4px); border-radius: var(--radius-pill);
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #ffffff17, transparent 46%),
+    radial-gradient(120% 150% at 50% 55%, #070707 50%, #1d1d1d 100%);
+  box-shadow:
+    inset 0 0 0 1px #ffffff2b, inset 0 1px 0 #ffffff47, inset 0 -1px 0 #ffffff12, inset 0 0 7px #ffffff12,
+    0 1px 2px #000000e6, 0 0 0 1px #000000;
+}
+.cb-seg[data-pos="1"] .cb-seg__pill { transform: translateX(calc(100% + 2px)); }
 .cb-seg__opt {
+  position: relative; z-index: 1;
   height: calc(var(--control-h-s) - 8px); padding: 0 16px; border: 0; border-radius: var(--radius-pill);
   background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
-  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+  transition: color var(--dur-hover) ease;
 }
-.cb-seg__opt[aria-checked="true"] { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-bright); cursor: default; }
+.cb-seg__opt[aria-checked="true"] { color: var(--ink); cursor: default; }
 @media (hover: hover) and (pointer: fine) { .cb-seg__opt[aria-checked="false"]:hover { color: var(--ink); } }
 .cb-seg__opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (prefers-reduced-motion: no-preference) {
+  .cb-seg[data-ready]:not([data-instant]) .cb-seg__pill { transition: transform var(--dur-move) var(--ease-out); }
+}
