@@ -102,3 +102,11 @@ The first build measured `/p/1` at 78–84, so I made three changes:
 2. A real-wallet pass on the deployed site.
 3. `make drill` within 23 h of the demo.
 4. The client-IP check through the proxy.
+
+## Follow-up changes (after review)
+- **Hero:** the red attacker line on hover is gone; the hero has no hover beat now.
+- **Hero key card:** the lattice is drawn once (the exact `pqKeyHash` dots), then revealed with an opacity/blur/scale fade on the canvas element. The per-frame redraw of every dot with a canvas blur filter is gone, which makes the beat smooth and cheaper on load.
+- **Nav:** the green network dot breathes slowly (2.4 s), with the one-off pulse on a new block layered on top. Off under reduced motion.
+- **3D tilt:** big cheques and key cards turn up to 7° toward a fine pointer (perspective 900 px) and ease back on leave. Minis don't tilt.
+- **Grid spotlight:** on a stage, the grid lines brighten in a soft 220 px circle under the pointer and fade out on leave. Off in `/demo` embeds and under reduced motion.
+- These reverse two FE-5 rules on your call: "no tilt" and "no ambient loops" (the nav dot).
