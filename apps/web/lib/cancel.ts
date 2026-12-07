@@ -8,6 +8,7 @@ import { api, isApiError } from "./api.ts";
 import { isUserRejection } from "./errors.ts";
 import { qk } from "./queries.ts";
 import { toVRS } from "./sig.ts";
+import { useWithWalletAccess } from "./wallet-access.ts";
 
 /**
  * Gasless cancel (spec §5.2): the payer signs a CancelAuthorization; the API submits it.
@@ -15,6 +16,7 @@ import { toVRS } from "./sig.ts";
  */
 export function useCancel(book: ChequebookView | undefined) {
   const { signTypedDataAsync } = useSignTypedData();
+  const withAccess = useWithWalletAccess();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<number | null>(null);
   const [progress, setProgress] = useState<{ i: number; k: number } | null>(null);
@@ -22,10 +24,11 @@ export function useCancel(book: ChequebookView | undefined) {
 
   const one = useCallback(async (i: number, nonce: Hex) => {
     if (!book) return;
-    const typed = cancelAuthTypedData({ authorizer: getAddress(book.payer), nonce });
-    const sig = toVRS(await signTypedDataAsync(typed));
+    const payer = getAddress(book.payer);
+    const typed = cancelAuthTypedData({ authorizer: payer, nonce });
+    const sig = toVRS(await withAccess(payer, () => signTypedDataAsync(typed)));
     await api(`/chequebooks/${book.id}/cheques/${i}/cancel`, { body: zCancelCheque.parse(sig) });
-  }, [book, signTypedDataAsync]);
+  }, [book, signTypedDataAsync, withAccess]);
 
   const run = useCallback(async (targets: { i: number; nonce: Hex; status: string }[]) => {
     if (!book || !targets.length) return;

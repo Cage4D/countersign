@@ -47,6 +47,7 @@ export function describeError(err: unknown, ctx?: { status?: string }): Describe
     return d;
   }
   if (isUserRejection(err)) return { message: "Cancelled.", tone: "neutral", code: "USER_REJECTED" };
+  if (isUnauthorized(err)) return { message: "Your wallet hasn't given this site access to that account. Reconnect it in your wallet, then try again.", tone: "error", code: "WALLET_UNAUTHORIZED", action: "retry" };
   if (isWrongChain(err)) return { message: "Your wallet is on another network. Switch to Aevum (44005).", tone: "error", code: "WRONG_CHAIN", action: "switch-network" };
   console.warn("[chequebook] unexpected error", err instanceof BaseError ? err.shortMessage : err);
   return { message: "Something went wrong. Try again.", tone: "error", action: "retry" };
@@ -55,6 +56,12 @@ export function describeError(err: unknown, ctx?: { status?: string }): Describe
 export function isUserRejection(err: unknown): boolean {
   if (err instanceof BaseError) return !!err.walk(e => e instanceof UserRejectedRequestError || (e as { code?: number })?.code === 4001);
   return (err as { code?: number })?.code === 4001;
+}
+
+/** EIP-1193 4100: the wallet no longer lets this site use the account (or the method). */
+export function isUnauthorized(err: unknown): boolean {
+  if (err instanceof BaseError) return !!err.walk(e => (e as { code?: number })?.code === 4100);
+  return (err as { code?: number })?.code === 4100;
 }
 
 export function isWrongChain(err: unknown): boolean {

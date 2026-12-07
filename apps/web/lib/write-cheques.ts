@@ -6,6 +6,7 @@ import { zeroAddress, type Address } from "viem";
 import { api } from "./api.ts";
 import { isUserRejection } from "./errors.ts";
 import { toVRS } from "./sig.ts";
+import { useWithWalletAccess } from "./wallet-access.ts";
 
 export type Phase = "idle" | "signing" | "signed-one" | "paused" | "submitting" | "done" | "error";
 type Sig = { v: number; r: `0x${string}`; s: `0x${string}` };
@@ -19,6 +20,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
  */
 export function useChequeWriter(plan: PlanResponse | undefined, payer: Address | undefined, initialStart: number | undefined) {
   const { signTypedDataAsync } = useSignTypedData();
+  const withAccess = useWithWalletAccess();
   const [startTime, setStartTimeRaw] = useState<number | undefined>(initialStart);
   const [sigs, setSigs] = useState<Record<number, Sig>>({});
   const [phase, setPhase] = useState<Phase>("idle");
@@ -63,7 +65,7 @@ export function useChequeWriter(plan: PlanResponse | undefined, payer: Address |
         if (have[c.i]) continue;
         setCurrent(c.i);
         setPhase("signing");
-        const signature = await signTypedDataAsync(c.typedData);
+        const signature = await withAccess(payer, () => signTypedDataAsync(c.typedData));
         have = { ...have, [c.i]: toVRS(signature) };
         setSigs(have);
         setPhase("signed-one");
@@ -84,7 +86,7 @@ export function useChequeWriter(plan: PlanResponse | undefined, payer: Address |
     } finally {
       running.current = false;
     }
-  }, [plan, terms, payer, startTime, cheques, sigs, signedCount, signTypedDataAsync]);
+  }, [plan, terms, payer, startTime, cheques, sigs, signedCount, signTypedDataAsync, withAccess]);
 
   return { cheques, startTime, setStartTime, sigs, signedCount, phase, current, error, created, write };
 }

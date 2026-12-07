@@ -4,6 +4,7 @@ import { createSiweMessage } from "viem/siwe";
 import { useAccount, useSignMessage } from "wagmi";
 import { aevum, zSiweVerify } from "@chequebook/shared";
 import { api } from "./api.ts";
+import { useWithWalletAccess } from "./wallet-access.ts";
 
 export type Session = { address: `0x${string}`; merchantId: number | null; expiresAt: string };
 export const SESSION_KEY = ["session"] as const;
@@ -15,6 +16,7 @@ export const SESSION_KEY = ["session"] as const;
 export function useSignIn() {
   const { address } = useAccount();
   const { signMessageAsync } = useSignMessage();
+  const withAccess = useWithWalletAccess();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
@@ -24,7 +26,7 @@ export function useSignIn() {
         domain: window.location.host, address, chainId: aevum.id, nonce, uri: window.location.origin, version: "1",
         statement: "Sign in to Chequebook as merchant admin",
       });
-      const signature = await signMessageAsync({ message });
+      const signature = await withAccess(address, () => signMessageAsync({ message }));
       const body = zSiweVerify.parse({ message, signature });
       return api<Session>("/auth/verify", { body });
     },
