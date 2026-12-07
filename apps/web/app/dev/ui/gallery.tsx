@@ -11,6 +11,7 @@ import {
   TxLink, TypedLabel, WrongPassphraseError, type DrillState,
 } from "@/components/index.ts";
 import { ApiError } from "@/lib/api.ts";
+import ButtonMetallicDemo from "@/components/ui/button-metallic-demo.tsx";
 
 const PAYER = "0x7a3f00000000000000000000000000000000c91e" as const;
 const PAYOUT = "0x3fa10000000000000000000000000000000009c0e".slice(0, 42);
@@ -131,6 +132,7 @@ function GalleryInner() {
         </div>
       </Section>
 
+      <Section name="MetallicButton (components/ui; every primary Button/ButtonLink renders it)"><ButtonMetallicDemo /></Section>
       <Section name="SealSets (home hero: plays once on view; Replay under the stage; hover or tap for the attack)"><div style={{ maxWidth: 620 }}><SealSets pqKeyHash={HASH_A} /></div></Section>
       <Section name="KeyCard"><Row gap={24}><KeyCard pqKeyHash={HASH_A} label="Northwind Hosting" /><KeyCard pqKeyHash={HASH_B} label="New key (rotation)" /></Row></Section>
 

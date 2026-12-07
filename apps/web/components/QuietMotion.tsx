@@ -1,19 +1,20 @@
 "use client";
 import { useEffect } from "react";
 
-const LIT = ".cb-cheque.cb-gloss, .cb-key.cb-gloss, .cb-btn--primary";
-/** Big cards tilt toward the pointer (minis inside rows and strips don't). */
-const TILT = ".cb-cheque:not(.cb-cheque--mini), .cb-key";
+/** Hero stage only: cheques and key cards on working pages are data and hold still. */
+const STAGE = ".cb-sets-stage";
+const LIT = `${STAGE} .cb-cheque.cb-gloss, ${STAGE} .cb-key.cb-gloss`;
+/** Big cards tilt toward the pointer (minis don't). */
+const TILT = `${STAGE} .cb-cheque:not(.cb-cheque--mini), ${STAGE} .cb-key`;
 const MAX_TILT = 7; // degrees
 
 /**
- * The site's quiet motion, wired once for every page (FE-5):
- * - Hover light: on a fine pointer, glossy cheques, key cards and the primary button lean their highlight toward
+ * The home hero's quiet motion, wired once for every page (FE-5) but active only on the hero stage:
+ * - Hover light: on a fine pointer, glossy cheques and key cards lean their highlight toward
  *   the pointer (--hl, -1…1, which shifts the gradient stops by at most 8%). rAF-throttled.
  * - Tilt: big cheques and key cards turn up to 7° toward the pointer in 3D (--rx/--ry), easing back on leave.
- * - Spotlight: on a stage, the grid lines brighten in a soft circle under the pointer (--sx/--sy, .is-lit).
- * - Entrance: `.cb-reveal` elements that start below the fold fade up 8px over 400ms the first time they're seen,
- *   staggered 40ms within a batch. Anything already on screen is left alone (no flash).
+ * - Spotlight: on the hero stage, the grid lines brighten in a soft circle under the pointer (--sx/--sy, .is-lit).
+ * No scroll entrances: sections are simply there.
  * Reduced motion: none of this runs.
  */
 export function QuietMotion() {
@@ -46,7 +47,7 @@ export function QuietMotion() {
       }
       lastTilt = card;
 
-      const stage = target?.closest?.<HTMLElement>(".cb-stage") ?? null;
+      const stage = target?.closest?.<HTMLElement>(STAGE) ?? null;
       if (lastStage && lastStage !== stage) lastStage.classList.remove("is-lit");
       if (stage) {
         const r = stage.getBoundingClientRect();
@@ -69,36 +70,10 @@ export function QuietMotion() {
       document.addEventListener("pointerout", onOut, { passive: true });
     }
 
-    // Entrance.
-    const io = new IntersectionObserver(entries => {
-      let i = 0;
-      for (const e of entries) {
-        const el = e.target as HTMLElement;
-        if (!el.dataset.revealSeen) {
-          el.dataset.revealSeen = "1";
-          if (e.isIntersecting) { io.unobserve(el); continue; } // already on screen: leave it be
-          el.classList.add("is-pending");
-          continue;
-        }
-        if (e.isIntersecting) {
-          el.style.transitionDelay = `${Math.min(i++, 8) * 40}ms`;
-          el.classList.remove("is-pending");
-          io.unobserve(el);
-          el.addEventListener("transitionend", () => { el.style.transitionDelay = ""; }, { once: true });
-        }
-      }
-    }, { rootMargin: "0px 0px -40px 0px" });
-    const scan = () => document.querySelectorAll<HTMLElement>(".cb-reveal:not([data-reveal-seen])").forEach(el => io.observe(el));
-    scan();
-    let pending = 0;
-    const mo = new MutationObserver(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; scan(); }); });
-    mo.observe(document.body, { childList: true, subtree: true });
-
     return () => {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerout", onOut);
-      cancelAnimationFrame(raf); cancelAnimationFrame(pending);
-      io.disconnect(); mo.disconnect();
+      cancelAnimationFrame(raf);
     };
   }, []);
   return null;

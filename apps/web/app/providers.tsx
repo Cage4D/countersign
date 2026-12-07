@@ -2,9 +2,13 @@
 import { useState, type ReactNode } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
+import { LazyMotion } from "motion/react";
 import { ApiError } from "@/lib/api.ts";
 import { wagmiConfig } from "@/lib/wagmi.ts";
 import { QuietMotion } from "@/components/QuietMotion.tsx";
+
+/** Motion's animation features arrive after first paint; `m` components render statically until then. */
+const motionFeatures = () => import("@/components/ui/motion-features.ts").then(r => r.default);
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
@@ -27,7 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
   });
   return (
     <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={client}><QuietMotion />{children}</QueryClientProvider>
+      <QueryClientProvider client={client}><LazyMotion features={motionFeatures} strict><QuietMotion />{children}</LazyMotion></QueryClientProvider>
     </WagmiProvider>
   );
 }

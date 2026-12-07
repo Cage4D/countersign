@@ -35,6 +35,11 @@
   --color-nw-ink: var(--nw-ink);
   --color-nw-ink-2: var(--nw-ink-2);
   --color-nw-phosphor: var(--nw-phosphor);
+  /* shadcn's names, for components/ui pieces: background = canvas, foreground = ink, ring = the focus ring's seal blue. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-ring: var(--seal-line);
 
   /* 4px base: p-1 = space-1, p-4 = space-4, p-12 = space-12 (the grid pitch), p-16 = space-16. */
   --spacing: var(--space-1);
@@ -69,8 +74,8 @@ body { margin: 0; min-height: 100dvh; font-family: var(--font-text); -webkit-fon
 a { color: inherit; }
 
 /* Inputs and links get the same focus treatment as the design system's controls. */
-.cb-link { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
-.cb-link:hover { border-color: var(--ink); }
+.cb-link { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line-strong); transition: border-color var(--dur-hover) ease; }
+@media (hover: hover) and (pointer: fine) { .cb-link:hover { border-color: var(--ink); } }
 
 /* Receipt prints black on white (the one place the page inverts). */
 @media print {
@@ -79,11 +84,30 @@ a { color: inherit; }
   .cb-top, .no-print { display: none !important; }
 }
 
-/* ResultCard: counts land with a 40ms stagger (no number counts up). */
+/* ResultCard: counts land as one short wave (delays set inline; no number counts up). */
 @keyframes cb-land { from { opacity: 0; transform: translateY(4px); } }
-.cb-land { animation: cb-land 300ms cubic-bezier(.2,.8,.2,1) both; }
+.cb-land { animation: cb-land var(--dur-move) var(--ease-out) both; }
 
 dialog::backdrop { background: var(--canvas); opacity: .72; }
+
+/*
+ * Modal open/close (KeyCardUnlockDialog). Centred, so it scales from the middle. Opens over --dur-dialog, closes faster
+ * over --dur-exit; `overlay`/`display` allow-discrete keep it in the top layer while it fades (browsers without that
+ * just close instantly). Reduced motion keeps the fade and drops the scale.
+ */
+dialog.cb-modal, dialog.cb-modal::backdrop {
+  transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out),
+    overlay var(--dur-exit) allow-discrete, display var(--dur-exit) allow-discrete;
+}
+dialog.cb-modal[open], dialog.cb-modal[open]::backdrop { transition-duration: var(--dur-dialog); }
+dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0; }
+@starting-style {
+  dialog.cb-modal[open], dialog.cb-modal[open]::backdrop { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.cb-modal:not([open]) { transform: scale(.98); }
+  @starting-style { dialog.cb-modal[open] { transform: scale(.96); } }
+}
 
 @media (prefers-reduced-motion: reduce) {
   /* StepTracker: states differ by icon and colour only. */
@@ -218,22 +242,23 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
 @property --rx { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --ry { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
-/* Hover light: the gloss highlight leans toward the pointer (≤ 8% shift of the stops). Set by <QuietMotion>. */
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cb-cheque.cb-gloss, .cb-key.cb-gloss, .cb-btn--primary {
+/* Hover light: the gloss highlight leans toward the pointer (≤ 8% shift of the stops). Set by <QuietMotion>.
+   Hero stage only (.cb-sets-stage): cheques on working pages are data and hold still. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cb-sets-stage .cb-cheque.cb-gloss, .cb-sets-stage .cb-key.cb-gloss, .cb-btn--primary {
     background: linear-gradient(100deg, var(--gloss-hi) calc(var(--hl) * 8%), var(--gloss-mid) calc(55% + var(--hl) * 8%), var(--gloss-lo) 100%);
-    transition: --hl 300ms ease-out;
+    transition: --hl var(--dur-move) var(--ease-out);
   }
-  /* 3D tilt on the big cards (set by <QuietMotion>). */
-  .cb-cheque:not(.cb-cheque--mini), .cb-key {
+  /* 3D tilt on the hero's big cards (set by <QuietMotion>). */
+  .cb-sets-stage .cb-cheque:not(.cb-cheque--mini), .cb-sets-stage .cb-key {
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: --hl 300ms ease-out, --rx 400ms cubic-bezier(.2, .8, .2, 1), --ry 400ms cubic-bezier(.2, .8, .2, 1);
+    transition: --hl var(--dur-move) var(--ease-out), --rx 400ms var(--ease-out), --ry 400ms var(--ease-out);
     will-change: transform;
   }
 
-  /* Spotlight: the stage's grid lines brighten in a soft circle under the pointer. */
-  .cb-stage { isolation: isolate; }
-  .cb-stage::before {
+  /* Spotlight: the hero stage's grid lines brighten in a soft circle under the pointer. */
+  .cb-sets-stage { isolation: isolate; }
+  .cb-sets-stage::before {
     content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background-image: linear-gradient(#ffffff40 1px, transparent 1px), linear-gradient(90deg, #ffffff40 1px, transparent 1px);
     background-size: var(--space-12) var(--space-12);
@@ -241,19 +266,15 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
     mask-image: radial-gradient(220px circle at var(--sx, 50%) var(--sy, 50%), #000 0%, transparent 70%);
     opacity: 0; transition: opacity 300ms ease-out;
   }
-  .cb-stage.is-lit::before { opacity: 1; }
-  .cb-embed .cb-stage::before { display: none; }
+  .cb-sets-stage.is-lit::before { opacity: 1; }
+  .cb-embed .cb-sets-stage::before { display: none; }
 
   .cb-btn--primary:hover {
     background: linear-gradient(100deg, var(--gloss-hi-press) calc(var(--hl) * 8%), var(--gloss-mid) calc(60% + var(--hl) * 8%), var(--gloss-lo) 100%);
   }
 }
 
-/* Entrance: below-the-fold sections fade up 8px once. */
 @media (prefers-reduced-motion: no-preference) {
-  .cb-reveal { transition: opacity 400ms ease-out, transform 400ms ease-out; }
-  .cb-reveal.is-pending { opacity: 0; transform: translateY(8px); }
-
   /* New activity rows slide in. */
   @keyframes cb-slide-in { from { opacity: 0; transform: translateY(-6px); } }
   .cb-activity__row.is-new { animation: cb-slide-in 300ms ease-out; }

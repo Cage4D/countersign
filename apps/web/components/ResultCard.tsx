@@ -11,6 +11,9 @@ type Props = {
 };
 
 /** The closing card of /demo. Counts land with a 40ms stagger; no number counts up. */
+/** The counts land as one wave: the first leads, the gaps shrink after it (never an even metronome). */
+const LAND_DELAYS = [0, 50, 80];
+
 export function ResultCard({ cashed, cancelled, blocked, written, heldDisplay }: Props) {
   const stats: [string, string][] = [
     [String(cashed), "cashed"],
@@ -25,7 +28,7 @@ export function ResultCard({ cashed, cancelled, blocked, written, heldDisplay }:
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}><SealBadge>Payout route sealed with ML-DSA-65</SealBadge></div>
       <div className="cb-result__stats">
         {stats.map(([n, l], i) => (
-          <div key={l} className="cb-result__stat cb-land" style={{ animationDelay: `${i * 40}ms` }}>
+          <div key={l} className="cb-result__stat cb-land" style={{ animationDelay: `${LAND_DELAYS[i] ?? 80}ms` }}>
             <div className="cb-result__n">{n}</div>
             <div className="cb-result__l">{l}</div>
           </div>

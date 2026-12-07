@@ -93,7 +93,7 @@ export function KeyCardUnlockDialog({ open, pqKeyHash, children, onUnlock, onClo
 
   if (inline) return open ? body : null;
   return (
-    <dialog ref={ref} onClose={onClose} onCancel={e => { if (busy) e.preventDefault(); }}
+    <dialog ref={ref} className="cb-modal" onClose={onClose} onCancel={e => { if (busy) e.preventDefault(); }}
       style={{ padding: 0, border: 0, background: "transparent", color: "inherit", maxWidth: "calc(100% - 32px)" }}>
       {body}
     </dialog>

@@ -19,6 +19,8 @@ type Props = {
 export function SealBadge({ pqKeyHash, sealTxUrl, merchantName, routeDelaySec, children = "Payout sealed with ML-DSA-65" }: Props) {
   const tipId = useId();
   const [open, setOpen] = useState(false);
+  // Opened from the keyboard: show and hide without the fade, so tabbing through stays instant.
+  const [instant, setInstant] = useState(false);
   const tip = merchantName && routeDelaySec != null
     ? `Only ${merchantName}'s post-quantum key can change where your cheques pay. Changes take ${duration(routeDelaySec)} and you'll be told first.`
     : null;
@@ -31,8 +33,9 @@ export function SealBadge({ pqKeyHash, sealTxUrl, merchantName, routeDelaySec, c
   );
   const handlers = tip ? {
     "aria-describedby": tipId,
-    onMouseEnter: () => setOpen(true), onMouseLeave: () => setOpen(false),
-    onFocus: () => setOpen(true), onBlur: () => setOpen(false),
+    onMouseEnter: () => { setInstant(false); setOpen(true); }, onMouseLeave: () => setOpen(false),
+    onFocus: (e: { currentTarget: Element }) => { if (e.currentTarget.matches(":focus-visible")) setInstant(true); setOpen(true); },
+    onBlur: () => setOpen(false),
     onKeyDown: (e: { key: string }) => { if (e.key === "Escape") setOpen(false); },
   } : {};
 
@@ -42,8 +45,8 @@ export function SealBadge({ pqKeyHash, sealTxUrl, merchantName, routeDelaySec, c
         ? <a className="cb-seal" href={sealTxUrl} target="_blank" rel="noreferrer" {...handlers}>{body}</a>
         : <span className="cb-seal" tabIndex={tip ? 0 : undefined} {...handlers}>{body}</span>}
       {tip && (
-        <span id={tipId} role="tooltip" className="cb-tip cb-gloss"
-          style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, zIndex: 20, width: "max-content", display: open ? "block" : "none" }}>
+        <span id={tipId} role="tooltip" className="cb-tip cb-gloss" data-state={open ? "open" : "closed"} data-instant={instant || undefined}
+          style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, zIndex: 20, width: "max-content", display: "block", pointerEvents: open ? undefined : "none" }}>
           {tip}
         </span>
       )}

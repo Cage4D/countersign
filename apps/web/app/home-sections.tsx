@@ -23,7 +23,7 @@ export function HowItWorks() {
   const rows = base ? sampleCheques(now - 8 * 60_000, ["CASHED", "CANCELLED", "UPCOMING"], 360) : [];
   return (
     <section className="flex flex-col gap-6" aria-labelledby="how-title">
-      <header className="flex flex-col gap-2 cb-reveal">
+      <header className="flex flex-col gap-2">
         <span className="cb-coord">HOW IT WORKS · SAMPLE DATA</span>
         <h2 id="how-title" className="cb-display-l" style={{ margin: 0 }}>Four steps, all on-chain.</h2>
       </header>
@@ -67,7 +67,7 @@ export function HowItWorks() {
 
 function Tile({ n, title, body, children }: { n: string; title: string; body: string; children: React.ReactNode }) {
   return (
-    <li className="cb-tile cb-reveal">
+    <li className="cb-tile">
       <span className="cb-coord">{n}</span>
       <h3 className="t-heading" style={{ margin: 0 }}>{title}</h3>
       <p className="cb-muted" style={{ margin: 0, fontSize: 14 }}>{body}</p>
@@ -108,7 +108,7 @@ export function RecentActivity() {
   const fresh = known.current ? new Set(events.filter(e => !known.current!.has(e.id)).map(e => e.id)) : new Set<string>();
   useEffect(() => { if (q.data) known.current = new Set([...(known.current ?? []), ...q.data.lastEvents.map(e => e.id)]); }, [q.data]);
   return (
-    <section className="cb-box flex flex-col gap-3 cb-reveal" aria-labelledby="activity-title">
+    <section className="cb-box flex flex-col gap-3" aria-labelledby="activity-title">
       <span className="cb-box__coord cb-coord">LIVE · NORTHWIND HOSTING</span>
       <h2 id="activity-title" className="t-heading" style={{ margin: 0 }}>Recent activity</h2>
       {config.data && !config.data.demoMode ? <p className="cb-muted" style={{ margin: 0 }}>Live activity shows on the demo deployment.</p>

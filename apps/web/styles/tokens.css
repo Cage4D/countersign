@@ -58,6 +58,15 @@
   --gloss-edge-attack: inset 0 1px 0 #ff6b6b33, inset 0 0 0 1px #ff6b6b14;
   --focus-ring: 0 0 0 2px #000000, 0 0 0 4px #3d6bff;
   --lift: 0 18px 40px #000000;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-pop: 150ms;
+  --dur-exit: 100ms;
+  --dur-dialog: 200ms;
+  --dur-move: 300ms;
+  --dur-sheen: 600ms;
   --font-display: Manrope, system-ui, sans-serif;
   --font-text: Manrope, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
