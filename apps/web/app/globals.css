@@ -355,3 +355,7 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 @media (prefers-reduced-motion: no-preference) {
   .cb-seg[data-ready]:not([data-instant]) .cb-seg__pill { transition: transform var(--dur-move) var(--ease-out); }
 }
+
+/* A checkbox that can't be ticked yet looks it (key card: "I saved my key card" before the download). */
+.cb-check:has(input:disabled) { color: var(--ink-3); cursor: not-allowed; }
+.cb-check input:disabled { opacity: .45; cursor: not-allowed; }

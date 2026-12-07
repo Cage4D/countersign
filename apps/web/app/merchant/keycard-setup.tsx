@@ -43,7 +43,7 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
   const [err, setErr] = useState<unknown>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [saved, setSaved] = useState(false);
-  const ids = { p: useId(), p2: useId(), f: useId(), h: useId() };
+  const ids = { p: useId(), p2: useId(), f: useId(), h: useId(), dl: useId() };
   /** Switching source clears a stale error; a click also puts the cursor in that form's first field. */
   const choose = (m: "create" | "import", focusField: boolean) => {
     setMode(m); setErr(null);
@@ -91,9 +91,14 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
               <Button onClick={() => { downloadCard(card); setDownloaded(true); }}>{downloaded ? "Download again" : "Download key card"}</Button>
               <span className="cb-muted" style={{ fontSize: 13 }}>Encrypted with your passphrase. Without it and this file, nobody (including you) can change your payout.</span>
             </div>
-            <label className="cb-check">
-              <input type="checkbox" checked={saved} disabled={!downloaded} onChange={e => setSaved(e.target.checked)} /> I saved my key card somewhere safe
-            </label>
+            {/* Confirming only unlocks after a download, and says so: a silently disabled box read as broken. */}
+            <div className="flex flex-col gap-1">
+              <label className="cb-check">
+                <input type="checkbox" checked={saved} disabled={!downloaded} aria-describedby={downloaded ? undefined : ids.dl}
+                  onChange={e => setSaved(e.target.checked)} /> I saved my key card somewhere safe
+              </label>
+              {!downloaded && <span id={ids.dl} className="cb-field__hint">Download your key card first, then tick this.</span>}
+            </div>
           </>
         )}
         {!!err && <ErrorCallout message={cardErrorText(err) ?? undefined} error={cardErrorText(err) ? undefined : err} />}

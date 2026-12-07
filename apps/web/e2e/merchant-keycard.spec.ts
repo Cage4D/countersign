@@ -42,4 +42,15 @@ test("key card source switch, then create a card", async ({ page }) => {
   await form.getByLabel("Repeat passphrase").fill(pass);
   await form.getByRole("button", { name: "Create key card" }).click();
   await expect(page.getByText("Self-test passed")).toBeVisible({ timeout: 60_000 });
+
+  // The "saved" tick unlocks only after a download, and says so while it's locked.
+  const saved = page.getByRole("checkbox", { name: "I saved my key card somewhere safe" });
+  await expect(saved).toBeDisabled();
+  await expect(page.getByText("Download your key card first, then tick this.")).toBeVisible();
+  if (process.env.SHOT) await saved.locator("xpath=ancestor::div[contains(@class,'flex-col')][2]").screenshot({ path: process.env.SHOT.replace(".png", "-locked.png") });
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download key card" }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^chequebook-keycard-[0-9a-f]{8}\.json$/);
+  await expect(page.getByText("Download your key card first, then tick this.")).toHaveCount(0);
+  await saved.check();
+  await expect(saved).toBeChecked();
 });
