@@ -6,6 +6,7 @@ import { TUSD8, tusd8Abi, type PlanResponse } from "@chequebook/shared";
 import { AddressChip, Button, ButtonLink, ChequeCard, DustMaterialize, ErrorCallout, TypedLabel } from "@/components/index.ts";
 import { MerchantHeader } from "@/components/MerchantHeader.tsx";
 import { RouteChangeNotice } from "@/components/RouteChangeNotice.tsx";
+import { Stage } from "@/components/Stage.tsx";
 import { WalletPrompt } from "@/components/WalletPrompt.tsx";
 import { Spinner } from "@/components/icons.tsx";
 import { api, isApiError } from "@/lib/api.ts";
@@ -31,22 +32,41 @@ export function PlanView({ planId, onWritten, initial }: { planId: string; onWri
     return <Shell><ErrorCallout error={plan.error} action={<ButtonLink size="sm" href="/">Back home</ButtonLink>} /></Shell>;
   }
   const p = plan.data;
-  return (
-    <Shell>
-      {/* Times are local: render them only after mount so server (UTC) and browser HTML match. */}
-      {now > 0 && <RouteChangeNotice merchant={p.merchant} now={now} />}
-      <section className="flex flex-col gap-6 py-2">
+  const side = (
+    <>
+      <section className="flex flex-col gap-6">
         <MerchantHeader merchant={p.merchant} routeDelaySec={config.data?.routeDelay} kicker={`PLAN ${p.id} · ${p.name.toUpperCase()}`} />
         {!p.active && <ErrorCallout message="This plan isn't available." />}
       </section>
       <PlanSummary plan={p} />
-      {p.active && (now > 0 ? <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} onWritten={onWritten} /> : <p className="cb-muted flex items-center gap-2"><Spinner />Preparing your cheques…</p>)}
+    </>
+  );
+  return (
+    <Shell>
+      {/* Times are local: render them only after mount so server (UTC) and browser HTML match. */}
+      {now > 0 && <RouteChangeNotice merchant={p.merchant} now={now} />}
+      {!p.active ? <div className="flex flex-col gap-8" style={{ maxWidth: 640 }}>{side}</div>
+        : now > 0 ? <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} onWritten={onWritten} side={side} />
+        : <Layout side={side} stage={
+            <Stage coord={`PLAN ${p.id} · ${p.count} CHEQUE${p.count === 1 ? "" : "S"}`} style={{ minHeight: 320, justifyContent: "center" }}>
+              <p className="cb-muted flex items-center gap-2" style={{ margin: 0, background: "var(--canvas)", padding: "4px 8px" }}><Spinner />Preparing your cheques…</p>
+            </Stage>} />}
     </Shell>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex w-full max-w-[600px] flex-col gap-8 px-4 py-10">{children}</div>;
+  return <div className="cb-page cb-page--wide">{children}</div>;
+}
+
+/** The hero object on its stage (left, sticky on desktop); everything you read and press on the right. */
+function Layout({ stage, side }: { stage: React.ReactNode; side: React.ReactNode }) {
+  return (
+    <div className="cb-split cb-split--sticky">
+      <div>{stage}</div>
+      <div className="flex flex-col gap-8">{side}</div>
+    </div>
+  );
 }
 
 function PlanSummary({ plan }: { plan: PlanResponse }) {
@@ -64,13 +84,15 @@ function PlanSummary({ plan }: { plan: PlanResponse }) {
   );
 }
 
-function Writer({ plan, now, demoMode, onWritten }: { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten }) {
+type WriterProps = { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten; side: React.ReactNode };
+
+function Writer(props: WriterProps) {
   const w = useWallet();
   // A different payer means different nonces: start the book again for each address.
-  return <WriterInner key={w.address ?? "none"} plan={plan} now={now} demoMode={demoMode} onWritten={onWritten} />;
+  return <WriterInner key={w.address ?? "none"} {...props} />;
 }
 
-function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten }) {
+function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
   const router = useRouter();
   const w = useWallet();
   const writer = useChequeWriter(plan, w.address, plan.startTimeSuggestion);
@@ -96,48 +118,56 @@ function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; n
     : phase === "paused" ? "Cancelled. Resume when ready"
     : null;
 
-  return (
-    <section className="flex flex-col gap-6" aria-label="Write your cheques">
-      <div className="flex flex-col gap-4 py-2" style={{ overflow: "visible" }}>
-        {label && <TypedLabel caret={phase === "signing"}>{label}</TypedLabel>}
-        {card && (
+  const stage = (
+    <Stage coord={`PLAN ${plan.id} · ${n} CHEQUE${n === 1 ? "" : "S"}`}>
+      {card && (
+        <div style={{ width: "100%", display: "flex", justifyContent: "center" }}>
           <DustMaterialize key={shown} play={!!sigs[shown]}>
             <ChequeCard cheque={card} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
               state={sigs[shown] ? "signed" : "ghost"} hideNonce={!w.address} />
           </DustMaterialize>
-        )}
-        {n > 1 && (
-          <div role="group" className="flex flex-wrap gap-2" aria-label={`${signedCount} of ${n} signed`}>
-            {cheques.map(c => (
-              <ChequeCard key={c.i} cheque={c} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
-                variant="mini" state={sigs[c.i] ? "signed" : "ghost"} decorative />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <Schedule cheques={cheques} amountDisplay={plan.amountDisplay} now={now} />
-
-      <WalletPrompt why="Connect the wallet you'll pay from. Signing is free.">
-        <StartTime value={writer.startTime} onChange={writer.setStartTime} disabled={busy || signedCount > 0} now={now} />
-        {demoMode && w.address && <Faucet address={w.address} amount={BigInt(plan.amount)} firstDate={cheques[0] ? toDate(cheques[0].validAfter) : null} />}
-        <div className="flex flex-col items-start gap-2">
-          <Button variant="primary" busy={busy} onClick={writer.write} disabled={phase === "done"}>
-            {phase === "paused" || (phase === "error" && signedCount > 0) ? `Resume: ${n - signedCount} left`
-              : busy ? (label ?? "Working…") : `Write ${n} cheque${n === 1 ? "" : "s"}`}
-          </Button>
-          <p className="cb-muted" style={{ margin: 0 }}>Signing is free. Nothing leaves your wallet until each date.</p>
         </div>
-        <WriterError writer={writer} plan={plan} />
-      </WalletPrompt>
-    </section>
+      )}
+      {n > 1 && (
+        <div role="group" className="cb-minis" aria-label={`${signedCount} of ${n} signed`}>
+          {cheques.map(c => (
+            <ChequeCard key={c.i} cheque={c} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
+              variant="mini" state={sigs[c.i] ? "signed" : "ghost"} decorative />
+          ))}
+        </div>
+      )}
+    </Stage>
+  );
+
+  return (
+    <Layout stage={stage} side={
+      <>
+        {side}
+        <Schedule cheques={cheques} amountDisplay={plan.amountDisplay} now={now} />
+        <section className="flex flex-col gap-4" aria-label="Write your cheques">
+          {label && <TypedLabel caret={phase === "signing"}>{label}</TypedLabel>}
+          <WalletPrompt why="Connect the wallet you'll pay from. Signing is free.">
+            <StartTime value={writer.startTime} onChange={writer.setStartTime} disabled={busy || signedCount > 0} now={now} />
+            {demoMode && w.address && <Faucet address={w.address} amount={BigInt(plan.amount)} firstDate={cheques[0] ? toDate(cheques[0].validAfter) : null} />}
+            <div className="flex flex-col items-start gap-2">
+              <Button variant="primary" busy={busy} onClick={writer.write} disabled={phase === "done"}>
+                {phase === "paused" || (phase === "error" && signedCount > 0) ? `Resume: ${n - signedCount} left`
+                  : busy ? (label ?? "Working…") : `Write ${n} cheque${n === 1 ? "" : "s"}`}
+              </Button>
+              <p className="cb-muted" style={{ margin: 0 }}>Signing is free. Nothing leaves your wallet until each date.</p>
+            </div>
+            <WriterError writer={writer} plan={plan} />
+          </WalletPrompt>
+        </section>
+      </>
+    } />
   );
 }
 
 function Schedule({ cheques, amountDisplay, now }: { cheques: ReturnType<typeof useChequeWriter>["cheques"]; amountDisplay: string; now: number }) {
   if (!cheques.length) return null;
   return (
-    <section   aria-label="Schedule">
+    <section aria-label="Schedule">
       <h2 className="cb-coord" style={{ margin: "0 0 8px" }}>SCHEDULE</h2>
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {cheques.map(c => {

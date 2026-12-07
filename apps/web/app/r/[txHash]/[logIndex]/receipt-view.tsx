@@ -17,7 +17,7 @@ export function ReceiptView({ txHash, logIndex }: { txHash: string; logIndex: st
         : q.isPending ? <p className="cb-muted flex items-center gap-2"><Spinner />Loading the receipt…</p>
         : q.error || !q.data ? <ErrorCallout error={q.error}
             message={isApiError(q.error, "NOT_FOUND") ? "We haven't seen this event yet. If the transaction is new, try again in a minute." : undefined} />
-        : <Stage coord={`RECEIPT · BLOCK ${q.data.blockNumber.replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`}><ReceiptCard receipt={q.data} /></Stage>}
+        : <Stage coord="RECEIPT · ON-CHAIN"><ReceiptCard receipt={q.data} /></Stage>}
     </div>
   );
 }

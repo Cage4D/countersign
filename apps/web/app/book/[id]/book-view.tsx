@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CANCELLABLE_STATUSES, type ChequeView, type ChequebookView } from "@chequebook/shared";
-import { AddressChip, Button, ButtonLink, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
+import { AddressChip, Button, ButtonLink, ChequeCard, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
 import { MerchantHeader } from "@/components/MerchantHeader.tsx";
 import { RouteChangeNotice } from "@/components/RouteChangeNotice.tsx";
 import { Spinner } from "@/components/icons.tsx";
@@ -27,7 +27,7 @@ export function BookView({ id, lowBalance, onData }: { id: string; lowBalance: b
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 py-10">{children}</div>;
+  return <div className="cb-page" style={{ maxWidth: 1000 }}>{children}</div>;
 }
 
 function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lowBalance: boolean; refetching: boolean }) {
@@ -65,17 +65,34 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
         </NoticeBanner>
       )}
 
-      <section className="flex flex-col gap-4 py-2">
-        <MerchantHeader merchant={merchant} routeDelaySec={config.data?.routeDelay} kicker={`CHEQUE BOOK · ${planSummary(book.plan).toUpperCase()}`} />
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="t-heading">{cashed} of {n} cashed</span>
-          <span className="cb-muted">Written by</span>
-          <AddressChip address={book.payer} label="payer address" />
+      <section className="cb-box flex flex-col gap-8" aria-label="Cheque book">
+        <span className="cb-box__coord cb-coord">CHEQUE BOOK · {planSummary(book.plan).toUpperCase()}</span>
+        <div className="cb-split cb-split--even" style={{ alignItems: "end" }}>
+          <div className="flex flex-col gap-4">
+            <MerchantHeader merchant={merchant} routeDelaySec={config.data?.routeDelay} />
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="cb-muted">Written by</span>
+              <AddressChip address={book.payer} label="payer address" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="cb-coord">PROGRESS</span>
+            <span className="cb-display-l">{cashed} of {n} cashed</span>
+            {next ? <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />
+              : <span className="cb-muted">{remaining.length ? "Nothing due right now." : "No cheques left to cash."}</span>}
+          </div>
         </div>
-        {next && <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />}
+        <div className="cb-minis" style={{ justifyContent: "flex-start" }} aria-hidden="true">
+          {book.cheques.map(c => (
+            <span key={c.i} style={{ opacity: c.status === "CASHED" ? 1 : 0.5, transition: "opacity 400ms var(--ease, ease-out)" }}>
+              <ChequeCard cheque={c} count={n} payee={merchant.name} amountDisplay={c.amountDisplay} variant="mini" decorative
+                state={c.status === "CANCELLED" || c.status === "EXPIRED" ? "void" : c.status === "CASHED" ? "signed" : "ghost"} />
+            </span>
+          ))}
+        </div>
       </section>
 
-      <section   aria-label="Cheques">
+      <section aria-label="Cheques">
         <div aria-live="polite">
           {book.cheques.map(c => (
             <Row key={c.i} c={c} n={n} payee={merchant.name} now={now}

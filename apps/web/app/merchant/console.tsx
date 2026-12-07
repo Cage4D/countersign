@@ -23,7 +23,7 @@ const TABS: { id: Section; href: string; label: string }[] = [
 /** Every /merchant page: wallet → SIWE → onboarding or the dashboard section. A 401 anywhere drops back to sign-in. */
 export function MerchantConsole({ section, children }: { section: Section; children: (me: Me) => ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6 px-4 py-10">
+    <div className="cb-page cb-page--wide" style={{ gap: "var(--space-6)" }}>
       <header className="flex flex-col gap-1">
         <span className="cb-coord">MERCHANT CONSOLE</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>Merchant console</h1>

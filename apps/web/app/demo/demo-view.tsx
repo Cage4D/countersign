@@ -86,7 +86,7 @@ export function DemoView({ planId, initialBook }: { planId: string; initialBook:
 
       <section aria-label="Payer" className="flex min-w-0 flex-col gap-6">
         <span className="cb-coord">PAYER · ANY WALLET</span>
-        <div>
+        <div className="cb-embed cb-cq">
           {bookId ? <BookView id={bookId} lowBalance={false} onData={setBook} /> : <PlanView planId={planId} onWritten={onWritten} />}
         </div>
         {showDrill && (

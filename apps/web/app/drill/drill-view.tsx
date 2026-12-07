@@ -8,7 +8,7 @@ export function DrillView() {
   const config = useApiConfig();
   const drill = useDrill();
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-col gap-8 px-4 py-10">
+    <div className="cb-page cb-page--wide">
       <header className="flex flex-col gap-2">
         <span className="cb-coord">Q-DAY DRILL · NORTHWIND HOSTING</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>What if the everyday key is stolen?</h1>

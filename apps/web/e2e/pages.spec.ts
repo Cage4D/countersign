@@ -18,16 +18,20 @@ const PAGES: [string, RegExp][] = [
   ["/dev/ui", /./],
 ];
 
-for (const [path, text] of PAGES) {
-  test(`renders ${path}`, async ({ page }) => {
+const WIDTHS = [1440, 390];
+
+for (const width of WIDTHS) for (const [path, text] of PAGES) {
+  test(`renders ${path} at ${width}px`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|favicon/.test(m.text())) errors.push(m.text()); });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
     await page.goto(path);
     await expect(page.getByText(text).first()).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(1500);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${path.replace(/[^a-z0-9]+/gi, "_") || "home"}.png`, fullPage: true });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}${path.replace(/[^a-z0-9]+/gi, "_").slice(0, 40) || "_home"}.png`, fullPage: true });
+    // No horizontal overflow at any width (the dev-only gallery is exempt).
+    if (path !== "/dev/ui") expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }

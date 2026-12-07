@@ -96,6 +96,9 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
 /* The blueprint grid as a framed stage behind one hero object (not page wallpaper). */
 .cb-stage {
   position: relative;
+  /* Dust and glow may bleed a little past the frame, never past the page. */
+  overflow: clip;
+  overflow-clip-margin: 12px;
   border: 1px solid var(--line);
   padding: var(--space-12) var(--space-8);
   display: flex;
@@ -114,7 +117,7 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
   background: var(--canvas);
 }
 @media (max-width: 600px) {
-  .cb-stage { padding: var(--space-8) var(--space-4); }
+  .cb-stage { padding: var(--space-8) var(--space-3); }
 }
 
 /* Shared page container widths. */
@@ -123,10 +126,36 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
 .cb-page--wide { max-width: 1100px; }
 @media (min-width: 900px) { .cb-page { padding-left: var(--space-8); padding-right: var(--space-8); } }
 
-/* Two columns on desktop, one under ~900px. */
+/* Two columns on desktop, one under ~900px. Container queries, so an embedded page (the /demo split screen) stays one column. */
+.cb-page, .cb-cq { container-type: inline-size; }
 .cb-split { display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 900px) {
+@container (min-width: 820px) {
   .cb-split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-12); }
   .cb-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cb-split--sticky > :first-child { position: sticky; top: var(--space-6); }
+}
+
+/* A strip of mini cheques that wraps; minis shrink a little on phones. */
+.cb-minis { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+
+/* A page embedded in the /demo split screen: no page padding, and no stage grid (the demo has none). */
+.cb-embed .cb-page { padding: 0; max-width: none; }
+.cb-embed .cb-stage { background-image: none; border: 0; padding: 0; align-items: flex-start; }
+.cb-embed .cb-stage__coord { display: none; }
+
+/* Top bar on phones: links drop to a second row; the network chip shows only when it's wrong. */
+@media (max-width: 640px) {
+  .cb-top { flex-wrap: wrap; height: auto; padding: var(--space-3) var(--space-4); gap: var(--space-2) var(--space-3); }
+  .cb-top__links { order: 3; width: 100%; gap: var(--space-4); overflow-x: auto; white-space: nowrap; }
+  .cb-top .cb-net:not(.cb-net--wrong) { display: none; }
+}
+
+/* Unsigned (ghost) cheques are outlines: keep the stage grid from showing through them. */
+.cb-stage .cb-cheque--ghost { background-color: var(--canvas); }
+
+/* Narrow stages (phones): three minis in a row, and the cheque drops its fine print rather than overlap the payee. */
+.cb-stage { container-type: inline-size; }
+@container (max-width: 440px) {
+  .cb-stage .cb-cheque--mini { width: 96px; max-width: 96px; }
+  .cb-stage .cb-cheque__fine { display: none; }
 }

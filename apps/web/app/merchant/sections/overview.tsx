@@ -5,18 +5,22 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { zMerchantName, type ChequeView } from "@chequebook/shared";
-import { AddressChip, Button, DomainBadge, ErrorCallout, SealBadge, StatusChip, TxLink } from "@/components/index.ts";
+import { AddressChip, Button, DomainBadge, ErrorCallout, KeyCard, SealBadge, StatusChip, TxLink } from "@/components/index.ts";
+import { Stage } from "@/components/Stage.tsx";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
 import { chequeEventLogIndex } from "@/lib/chain.ts";
 import { short44, shortDateTime } from "@/lib/format.ts";
-import { mk, useMyBooks, type Me, type MerchantBook } from "@/lib/merchant.tsx";
+import { mk, useCardFor, useMyBooks, type Me, type MerchantBook } from "@/lib/merchant.tsx";
 import { useApiConfig } from "@/lib/queries.ts";
 
 export function Overview({ me }: { me: Me }) {
   return (
-    <div className="flex flex-col gap-8">
-      <Profile me={me} />
+    <div className="flex flex-col gap-12">
+      <div className="cb-split cb-split--even">
+        <Profile me={me} />
+        <KeyStage me={me} />
+      </div>
       <Books />
     </div>
   );
@@ -44,6 +48,23 @@ function Profile({ me }: { me: Me }) {
         <p style={{ margin: 0 }}>A payout change is pending. <Link className="cb-link" href="/merchant/payout">See it on Payout</Link>.</p>
       )}
     </section>
+  );
+}
+
+/** The merchant's key card on its stage: the one hero object of the console. */
+function KeyStage({ me }: { me: Me }) {
+  const { card } = useCardFor(me.pqKeyHash);
+  return (
+    <div className="flex flex-col gap-3">
+      <Stage coord="KEY CARD · ML-DSA-65">
+        <div style={{ width: "100%", maxWidth: 340 }}>
+          <KeyCard pqKeyHash={me.pqKeyHash} label={card?.label ?? me.name} status={card ? "Encrypted · this browser" : "Sealed on-chain · not in this browser"} />
+        </div>
+      </Stage>
+      <p className="cb-muted" style={{ margin: 0, fontSize: 14 }}>
+        {card ? "Only this card can move your payout. It unlocks for one signature at a time." : <>This browser doesn&apos;t hold the card. Import it from <Link className="cb-link" href="/merchant/settings">Settings</Link> before a payout change.</>}
+      </p>
+    </div>
   );
 }
 

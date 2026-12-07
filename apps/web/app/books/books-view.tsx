@@ -11,7 +11,7 @@ import { useWallet } from "@/lib/wallet.ts";
 export function BooksView() {
   const w = useWallet();
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-10">
+    <div className="cb-page" style={{ maxWidth: 960 }}>
       <header className="flex flex-col gap-2">
         <span className="cb-coord">PAYER</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>Your cheque books</h1>
