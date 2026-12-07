@@ -65,7 +65,7 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
         </NoticeBanner>
       )}
 
-      <section className="bg-canvas flex flex-col gap-4 py-2">
+      <section className="flex flex-col gap-4 py-2">
         <MerchantHeader merchant={merchant} routeDelaySec={config.data?.routeDelay} kicker={`CHEQUE BOOK · ${planSummary(book.plan).toUpperCase()}`} />
         <div className="flex flex-wrap items-center gap-3">
           <span className="t-heading">{cashed} of {n} cashed</span>
@@ -75,7 +75,7 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
         {next && <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />}
       </section>
 
-      <section className="bg-canvas" aria-label="Cheques">
+      <section   aria-label="Cheques">
         <div aria-live="polite">
           {book.cheques.map(c => (
             <Row key={c.i} c={c} n={n} payee={merchant.name} now={now}

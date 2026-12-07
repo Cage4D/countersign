@@ -24,7 +24,7 @@ const TABS: { id: Section; href: string; label: string }[] = [
 export function MerchantConsole({ section, children }: { section: Section; children: (me: Me) => ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6 px-4 py-10">
-      <header className="bg-canvas flex flex-col gap-1">
+      <header className="flex flex-col gap-1">
         <span className="cb-coord">MERCHANT CONSOLE</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>Merchant console</h1>
       </header>
@@ -50,7 +50,7 @@ function Gate({ section, children }: { section: Section; children: (me: Me) => R
   if (me.data.state === "signed-out") {
     const rejected = signIn.error && describeError(signIn.error).code === "USER_REJECTED";
     return (
-      <section className="bg-canvas flex flex-col gap-4">
+      <section className="flex flex-col gap-4">
         <p className="cb-muted" style={{ margin: 0 }}>Sign a message to prove you hold this wallet. It costs nothing and sends no transaction.</p>
         <div>
           <Button variant="primary" busy={signIn.isPending} onClick={() => signIn.mutate(undefined, { onSuccess: () => me.refetch() })}>
@@ -69,7 +69,7 @@ function Gate({ section, children }: { section: Section; children: (me: Me) => R
   if (me.data.state === "not-merchant") {
     return (
       <>
-        <div className="bg-canvas flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="cb-muted" style={{ margin: 0 }}>This wallet hasn&apos;t registered a merchant yet. Three steps: your business, your key card, one transaction.</p>
           {out}
         </div>
@@ -82,7 +82,7 @@ function Gate({ section, children }: { section: Section; children: (me: Me) => R
   const otherWallet = address && m.admin.toLowerCase() !== address.toLowerCase();
   return (
     <>
-      <nav aria-label="Dashboard sections" className="bg-canvas flex flex-wrap items-center gap-2" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 12 }}>
+      <nav aria-label="Dashboard sections" className="flex flex-wrap items-center gap-2" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 12 }}>
         {TABS.map(t => (
           <Link key={t.id} href={t.href} aria-current={t.id === section ? "page" : undefined}
             className={`cb-btn cb-btn--sm ${t.id === section ? "" : "cb-btn--ghost"}`}>{t.label}</Link>

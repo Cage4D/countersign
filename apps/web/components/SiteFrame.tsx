@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { TopBar } from "./TopBar.tsx";
 
-/** Every Chequebook page: top bar, the blueprint grid behind the page, and the honest-limits footer. */
-export function SiteFrame({ children, hideLinks, grid = true }: { children: ReactNode; hideLinks?: boolean; grid?: boolean }) {
+/** Every Chequebook page: top bar, flat black page, and the honest-limits footer. The grid lives only in <Stage>. */
+export function SiteFrame({ children, hideLinks, grid = false }: { children: ReactNode; hideLinks?: boolean; grid?: boolean }) {
   return (
     <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       <TopBar hideLinks={hideLinks} />

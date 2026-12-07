@@ -19,7 +19,7 @@ export function Plans({ me }: { me: Me }) {
   return (
     <div className="flex flex-col gap-8">
       <CreatePlan me={me} />
-      <section className="bg-canvas flex flex-col gap-3" aria-label="Your plans">
+      <section className="flex flex-col gap-3" aria-label="Your plans">
         <h2 className="t-heading" style={{ margin: 0 }}>Your plans</h2>
         {q.isPending ? <p className="cb-muted flex items-center gap-2"><Spinner />Loading…</p>
           : q.error ? <ErrorCallout error={q.error} />

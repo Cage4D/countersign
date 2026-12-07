@@ -9,7 +9,7 @@ import { useApiConfig } from "@/lib/queries.ts";
 export function LiveConfig() {
   const { data, error, isPending } = useApiConfig();
   return (
-    <section className="cb-box" style={{ background: "var(--canvas)", maxWidth: 560 }} aria-live="polite">
+    <section className="cb-box" style={{ maxWidth: 560 }} aria-live="polite">
       <span className="cb-box__coord cb-coord">LIVE · /v1/config</span>
       {isPending && <p className="cb-muted" style={{ margin: 0, display: "flex", gap: 8, alignItems: "center" }}><Spinner />Reading the network…</p>}
       {error && <ErrorCallout error={error} />}

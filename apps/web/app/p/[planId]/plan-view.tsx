@@ -35,7 +35,7 @@ export function PlanView({ planId, onWritten, initial }: { planId: string; onWri
     <Shell>
       {/* Times are local: render them only after mount so server (UTC) and browser HTML match. */}
       {now > 0 && <RouteChangeNotice merchant={p.merchant} now={now} />}
-      <section className="bg-canvas flex flex-col gap-6 py-2">
+      <section className="flex flex-col gap-6 py-2">
         <MerchantHeader merchant={p.merchant} routeDelaySec={config.data?.routeDelay} kicker={`PLAN ${p.id} · ${p.name.toUpperCase()}`} />
         {!p.active && <ErrorCallout message="This plan isn't available." />}
       </section>
@@ -51,7 +51,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function PlanSummary({ plan }: { plan: PlanResponse }) {
   return (
-    <section className="cb-box bg-canvas flex flex-col gap-3" aria-label="Plan summary">
+    <section className="cb-box flex flex-col gap-3" aria-label="Plan summary">
       <span className="cb-box__coord cb-coord">THE PLAN</span>
       <p className="t-heading" style={{ margin: 0 }}>{planSummary(plan)}</p>
       <p className="cb-muted" style={{ margin: 0 }}>Each cheque can be cashed for {duration(plan.cashWindow)} after its date.</p>
@@ -98,7 +98,7 @@ function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; n
 
   return (
     <section className="flex flex-col gap-6" aria-label="Write your cheques">
-      <div className="bg-canvas flex flex-col gap-4 py-2" style={{ overflow: "visible" }}>
+      <div className="flex flex-col gap-4 py-2" style={{ overflow: "visible" }}>
         {label && <TypedLabel caret={phase === "signing"}>{label}</TypedLabel>}
         {card && (
           <DustMaterialize key={shown} play={!!sigs[shown]}>
@@ -137,7 +137,7 @@ function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; n
 function Schedule({ cheques, amountDisplay, now }: { cheques: ReturnType<typeof useChequeWriter>["cheques"]; amountDisplay: string; now: number }) {
   if (!cheques.length) return null;
   return (
-    <section className="bg-canvas" aria-label="Schedule">
+    <section   aria-label="Schedule">
       <h2 className="cb-coord" style={{ margin: "0 0 8px" }}>SCHEDULE</h2>
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {cheques.map(c => {

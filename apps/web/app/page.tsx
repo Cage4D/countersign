@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <SiteFrame>
       <div style={{ maxWidth: 960, margin: "0 auto", padding: "64px 16px", display: "flex", flexDirection: "column", gap: 32 }}>
-        <section style={{ background: "var(--canvas)", padding: "24px 0", display: "flex", flexDirection: "column", gap: 20 }}>
+        <section style={{ padding: "24px 0", display: "flex", flexDirection: "column", gap: 20 }}>
           <h1 className="t-display-xl" style={{ margin: 0, maxWidth: 720 }}>Pay on a schedule with a book of signed cheques.</h1>
           <p className="t-body" style={{ margin: 0, color: "var(--ink-2)", maxWidth: 620 }}>
             Write every cheque up front. There&apos;s no allowance and no deposit, and you can cancel any future cheque for free.

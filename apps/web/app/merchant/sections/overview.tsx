@@ -89,7 +89,7 @@ function NameEditor({ me }: { me: Me }) {
 function Books() {
   const q = useMyBooks();
   return (
-    <section className="bg-canvas flex flex-col gap-3" aria-label="Cheque books">
+    <section className="flex flex-col gap-3" aria-label="Cheque books">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="t-heading" style={{ margin: 0 }}>Cheque books</h2>
         <a className="cb-btn cb-btn--sm cb-btn--ghost" href="/v1/merchants/me/events.csv" download>Download CSV</a>

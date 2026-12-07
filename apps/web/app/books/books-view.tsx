@@ -12,7 +12,7 @@ export function BooksView() {
   const w = useWallet();
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-10">
-      <header className="bg-canvas flex flex-col gap-2">
+      <header className="flex flex-col gap-2">
         <span className="cb-coord">PAYER</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>Your cheque books</h1>
       </header>
@@ -28,8 +28,8 @@ function List({ payer }: { payer: string }) {
   if (q.isPending) return <p className="cb-muted flex items-center gap-2"><Spinner />Loading your books…</p>;
   if (q.error) return <ErrorCallout error={q.error} />;
   const books = [...q.data.books].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  if (!books.length) return <p className="cb-muted bg-canvas">No cheque books for this wallet yet. Open a plan link from a merchant to write one.</p>;
-  return <ul className="bg-canvas flex flex-col" style={{ listStyle: "none", margin: 0, padding: 0 }}>{books.map(b => <Item key={b.id} b={b} />)}</ul>;
+  if (!books.length) return <p className="cb-muted">No cheque books for this wallet yet. Open a plan link from a merchant to write one.</p>;
+  return <ul className="flex flex-col" style={{ listStyle: "none", margin: 0, padding: 0 }}>{books.map(b => <Item key={b.id} b={b} />)}</ul>;
 }
 
 function Item({ b }: { b: ChequebookView }) {

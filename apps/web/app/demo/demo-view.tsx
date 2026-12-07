@@ -76,7 +76,7 @@ export function DemoView({ planId, initialBook }: { planId: string; initialBook:
 
   return (
     <div className="grid gap-6 px-4 py-6 lg:grid-cols-[320px_minmax(0,1fr)_minmax(0,1fr)]" style={{ alignItems: "start" }}>
-      <aside className="bg-canvas flex flex-col gap-4 lg:sticky" style={{ top: 16 }}>
+      <aside className="flex flex-col gap-4 lg:sticky" style={{ top: 16 }}>
         <span className="cb-coord">JUDGE PATH</span>
         <StepTracker steps={JUDGE_PATH} current={current} />
         <label className="cb-check"><input type="checkbox" checked={presenter} onChange={e => setPresenter(e.target.checked)} /> Presenter mode</label>
@@ -85,18 +85,18 @@ export function DemoView({ planId, initialBook }: { planId: string; initialBook:
       </aside>
 
       <section aria-label="Payer" className="flex min-w-0 flex-col gap-6">
-        <span className="cb-coord bg-canvas">PAYER · ANY WALLET</span>
+        <span className="cb-coord">PAYER · ANY WALLET</span>
         <div>
           {bookId ? <BookView id={bookId} lowBalance={false} onData={setBook} /> : <PlanView planId={planId} onWritten={onWritten} />}
         </div>
         {showDrill && (
-          <div ref={drillRef} className="bg-canvas flex flex-col gap-4" style={{ scrollMarginTop: 16 }}>
+          <div ref={drillRef} className="flex flex-col gap-4" style={{ scrollMarginTop: 16 }}>
             <span className="cb-coord">STEP 4 · Q-DAY DRILL</span>
             <DrillPanel state={drill.state} onRun={drill.run} nextHref="/merchant/payout" />
           </div>
         )}
         {drillOk && !done[4] && (
-          <div className="cb-box bg-canvas flex flex-col gap-3">
+          <div className="cb-box flex flex-col gap-3">
             <span className="cb-box__coord cb-coord">STEP 5 · THE RIGHT WAY</span>
             <p style={{ margin: 0 }}>On the presenter&apos;s machine, with Northwind&apos;s admin wallet and its imported key card: schedule a payout change. Northwind&apos;s site shows the notice on the right.</p>
             <div><ButtonLink href="/merchant/payout" external>Open the merchant console</ButtonLink></div>

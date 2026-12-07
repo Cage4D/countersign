@@ -86,7 +86,7 @@ function Log() {
   const th: React.CSSProperties = { padding: "8px 12px 8px 0", fontWeight: 500, borderBottom: "1px solid var(--line)", textAlign: "left" };
   const td: React.CSSProperties = { padding: "8px 12px 8px 0", borderBottom: "1px solid var(--line)" };
   return (
-    <section className="bg-canvas flex flex-col gap-3" aria-label="Delivery log">
+    <section className="flex flex-col gap-3" aria-label="Delivery log">
       <h2 className="t-heading" style={{ margin: 0 }}>Delivery log</h2>
       {q.isPending ? <p className="cb-muted flex items-center gap-2"><Spinner />Loading…</p>
         : q.error ? <ErrorCallout error={q.error} />
