@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Write your cheques" };
 
 export default async function PlanPage({ params }: { params: Promise<{ planId: string }> }) {
   const { planId } = await params;
-  // First paint with the plan already in the HTML; the client keeps polling from there.
-  const initial = /^\d+$/.test(planId) ? await serverGet<PlanResponse>(`/plans/${planId}`) : null;
+  // First paint with the plan already in the HTML (a copy up to 10 s old); the client refetches on mount and polls.
+  const initial = /^\d+$/.test(planId) ? await serverGet<PlanResponse>(`/plans/${planId}`, 10) : null;
   return (
     <SiteFrame>
       <PlanView planId={planId} initial={initial ?? undefined} />
