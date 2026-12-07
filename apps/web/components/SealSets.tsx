@@ -18,6 +18,8 @@ import { Stage } from "./Stage.tsx";
 
 const T = { fan: [0, 900], micr: [350, 900], route: [900, 1800], chip: [1450, 1800], key: [1700, 2000], lattice: [1800, 3200], ring: [3200, 3600], badge: [3420, 3700] } as const;
 const END = 3700;
+/** Any fixed instant: the server and the first client render build the sample cheques from it (dates hidden). */
+const FIRST_BASE = 1_800_000_000_000;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const span = (t: number, [a, b]: readonly [number, number]) => clamp01((t - a) / (b - a));
@@ -26,6 +28,8 @@ const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2,
 /** Ease-out with a soft settle (a small overshoot). */
 const settle = (x: number) => { const s = 1.1; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+/** The frame clock that CSS animations and requestAnimationFrame timestamps share (performance.now() runs ahead of it). */
+const frameClock = () => Number(document.timeline?.currentTime ?? performance.now());
 
 type Geo = {
   p0: { x: number; y: number }; p1: { x: number; y: number }; x1: number;
@@ -56,8 +60,12 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
   const routePath = useRef<SVGPathElement>(null);
   const ringRect = useRef<SVGPathElement>(null);
   const geo = useRef<Geo | null>(null);
+  /** Where the CSS opening beat was when the timeline took over (ms into the scene), and when. */
+  const handover = useRef<{ played: number; at: number } | null>(null);
 
-  // Sample cheques carry local times: build them after mount only.
+  // The scene is server-rendered (pieces hidden by CSS until the timeline takes over), so it can start playing as
+  // soon as it hydrates. Only the sample cheques' times wait for mount: they're local, and the server can't know the
+  // visitor's timezone. They fill in within a frame of the start, while the cheque is still almost transparent.
   useEffect(() => { setBase(Math.ceil(Date.now() / 3_600_000) * 3_600_000); }, []);
 
   /** Where everything sits in its final layout (transforms cleared first). */
@@ -169,21 +177,40 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
 
   // Play once on first view (or right away on Replay).
   useLayoutEffect(() => {
-    if (!base) return;
     const s = scene.current;
     if (!s) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The opening beat may already be playing as CSS from first paint (styles/sealsets-fan.css, generated from apply()'s
+    // own math). Note how far it got, then stop it (.is-js) and carry on the same timeline from there, before this
+    // commit paints, so the hand-over has no gap and no jump.
+    // The hand-over point is kept in a ref: Strict Mode runs this effect twice, and by the second run the CSS is gone.
+    const css = run === 0 && !reduce
+      ? cheque.current?.getAnimations?.().find(a => (a as CSSAnimation).animationName === "cb-sets-cheque") : undefined;
+    if (css) handover.current = { played: Math.min(Number(css.currentTime) || 0, T.fan[1]), at: frameClock() };
+    const h = run === 0 && !reduce ? handover.current : null;
+    const played = h ? Math.min(h.played + (frameClock() - h.at), T.fan[1]) : 0;
+    s.classList.add("is-js");
     drawn.current = false;
     geo.current = measure();
     drawLattice(); // paint now, while the canvases are still invisible, not on the lattice beat
     setDone(false);
-    apply(reduce ? END : 0);
+    // Already on screen (the usual case: it's the hero): carry on now instead of waiting for the IntersectionObserver.
+    const r = s.getBoundingClientRect();
+    const visible = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) >= r.height * 0.35;
+    // If the CSS beat has been playing where it can be seen (even partly, e.g. below the headline on a phone), carry
+    // on: resetting it would flicker. Only a scene entirely off screen goes back to the start and waits to be seen.
+    const onScreen = r.bottom > 0 && r.top < window.innerHeight;
+    const carryOn = run === 0 && played > 0 && onScreen;
+    const from = carryOn || (run === 0 && visible) ? played : 0;
+    apply(reduce ? END : from);
     s.style.opacity = reduce ? "0" : "1";
 
     let raf = 0, t0 = 0, pausedAt = 0, started = false, finished = false;
     const finish = () => { finished = true; apply(END); setDone(true); document.removeEventListener("visibilitychange", onVis); };
+    let last = 0;
     const frame = (now: number) => {
-      const t = now - t0;
+      const t = Math.max(now - t0, last); // never step backwards
+      last = t;
       if (t >= END) { finish(); return; }
       apply(t);
       raf = requestAnimationFrame(frame);
@@ -193,7 +220,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
       if (document.hidden) { cancelAnimationFrame(raf); pausedAt = performance.now(); }
       else { t0 += performance.now() - pausedAt; raf = requestAnimationFrame(frame); }
     };
-    const start = () => {
+    const start = (offset = 0) => {
       if (started) return;
       started = true;
       if (reduce) {
@@ -203,12 +230,13 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
         return;
       }
       document.addEventListener("visibilitychange", onVis);
-      t0 = performance.now();
+      t0 = frameClock() - offset;
+      last = offset;
       raf = requestAnimationFrame(frame);
     };
 
     let io: IntersectionObserver | null = null;
-    if (run > 0 || typeof IntersectionObserver === "undefined") start();
+    if (run > 0 || visible || carryOn || typeof IntersectionObserver === "undefined") start(from);
     else {
       io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io?.disconnect(); start(); } }, { threshold: 0.35 });
       io.observe(s);
@@ -219,7 +247,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
       document.removeEventListener("visibilitychange", onVis);
       s.style.transition = "";
     };
-  }, [base, run, apply, measure, drawLattice]);
+  }, [run, apply, measure, drawLattice]);
 
   // Once still: keep the final frame right when the layout changes or Northwind's hash arrives.
   useEffect(() => {
@@ -233,18 +261,20 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     return () => ro.disconnect();
   }, [done, pqKeyHash, apply, measure, drawLattice]);
 
-  const cheques = base ? sampleCheques(base, ["UPCOMING", "UPCOMING", "UPCOMING"]) : [];
+  // Until mount, a fixed base: the cards render with their date slots empty (see hideDates), so the server HTML and
+  // the first client render match.
+  const cheques = sampleCheques(base || FIRST_BASE, ["UPCOMING", "UPCOMING", "UPCOMING"]);
+  const hideDates = !base;
 
   return (
     <div className="flex flex-col gap-3">
       <Stage coord={coord} className="cb-sets-stage">
-        {base ? (
-          <div ref={scene} className="cb-sets" role="img"
+        <div ref={scene} className="cb-sets" role="img"
             aria-label={`A cheque to ${SAMPLE_PAYEE} pays into one payout address, sealed by an ML-DSA-65 key card: only that key can change where it pays.`}>
             <div className="cb-sets__stack" aria-hidden="true">
-              <div ref={ghostB} className="cb-sets__ghost"><ChequeCard cheque={cheques[2]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} variant="mini" state="ghost" decorative /></div>
-              <div ref={ghostA} className="cb-sets__ghost"><ChequeCard cheque={cheques[1]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} variant="mini" state="ghost" decorative /></div>
-              <div ref={cheque} className="cb-sets__cheque"><ChequeCard cheque={cheques[0]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} decorative /></div>
+              <div ref={ghostB} className="cb-sets__ghost"><ChequeCard cheque={cheques[2]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} variant="mini" state="ghost" decorative hideDates={hideDates} /></div>
+              <div ref={ghostA} className="cb-sets__ghost"><ChequeCard cheque={cheques[1]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} variant="mini" state="ghost" decorative hideDates={hideDates} /></div>
+              <div ref={cheque} className="cb-sets__cheque"><ChequeCard cheque={cheques[0]!} count={3} payee={SAMPLE_PAYEE} amountDisplay={SAMPLE_AMOUNT} decorative hideDates={hideDates} /></div>
             </div>
             <div className="cb-sets__low" aria-hidden="true">
               <div ref={key} className="cb-sets__key">
@@ -258,7 +288,6 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
               <path ref={ringRect} className="cb-sets__ring" />
             </svg>
           </div>
-        ) : <div className="cb-sets cb-sets--placeholder" aria-hidden="true" />}
       </Stage>
       <div><button type="button" className="cb-link cb-sets__replay" onClick={() => setRun(r => r + 1)} disabled={!base}>Replay</button></div>
     </div>

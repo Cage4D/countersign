@@ -186,7 +186,8 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 
 /* <SealSets>: the home hero. Final layout here; SealSets animates into it with inline transforms. */
 .cb-sets { position: relative; width: 100%; max-width: 520px; margin: 0 auto; padding-top: var(--space-8); cursor: default; }
-.cb-sets--placeholder { aspect-ratio: 520 / 470; }
+/* Server-rendered hidden: the timeline (SealSets apply()) sets each piece's inline opacity from the first frame. */
+.cb-sets__cheque, .cb-sets__key, .cb-sets__chip, .cb-sets__badge { opacity: 0; }
 .cb-sets__stack { position: relative; width: 86%; }
 .cb-sets__cheque { position: relative; z-index: 2; }
 .cb-sets__cheque .cb-cheque { max-width: none; }

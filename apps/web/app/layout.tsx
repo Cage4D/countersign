@@ -3,6 +3,7 @@ import { Geist_Mono, Manrope } from "next/font/google";
 import "../styles/tokens.css";
 import "../styles/bundle.css";
 import "./globals.css";
+import "../styles/sealsets-fan.css";
 import { Providers } from "./providers.tsx";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["300", "400", "500"], variable: "--font-manrope", display: "swap" });

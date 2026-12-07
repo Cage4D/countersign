@@ -19,6 +19,11 @@ type Props = {
   state?: "signed" | "ghost" | "void";
   /** Mini cheques inside rows are decorative (the row carries the words). */
   decorative?: boolean;
+  /**
+   * Render the date and time slots empty (same layout). For server-rendered sample cheques whose times are local:
+   * the server can't know the visitor's timezone, so the client fills them in after mount.
+   */
+  hideDates?: boolean;
   /** Mini only: replaces the "i/N" corner (a finished book in a list shows "cashed/N" there instead). */
   corner?: string;
   /** Before a wallet connects the nonce isn't known (it depends on the payer): the MICR shows dots, not a fake value. */
@@ -32,7 +37,7 @@ function facts(c: BookCheque | ChequeView) {
 }
 
 /** The centrepiece: a glossy black landscape cheque, lit from the left, with a MICR line. */
-export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative, hideNonce, corner }: Props) {
+export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative, hideNonce, corner, hideDates }: Props) {
   const { registry, chainId, after, before } = facts(cheque);
   const n = cheque.i + 1;
   const stateWords = state === "ghost" ? ", not signed yet" : state === "void" ? ", cancelled" : "";
@@ -43,7 +48,7 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
   if (variant === "mini") {
     return (
       <article className={cls} {...a11y}>
-        <div className="cb-cheque__head"><span>{corner ?? `${n}/${count}`}</span><span>{timeHM(after)}</span></div>
+        <div className="cb-cheque__head"><span>{corner ?? `${n}/${count}`}</span><span>{hideDates ? "\u00a0" : timeHM(after)}</span></div>
         <span />
         <span className="cb-cheque__amt">{amountDisplay}</span>
       </article>
@@ -52,12 +57,12 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
 
   return (
     <article className={cls} {...a11y}>
-      <div className="cb-cheque__head"><span>No. {n}/{count}</span><span>{chequeDate(after)}</span></div>
+      <div className="cb-cheque__head"><span>No. {n}/{count}</span><span>{hideDates ? "\u00a0" : chequeDate(after)}</span></div>
       <p className="cb-cheque__fine">Can only be cashed by the Chequebook registry, into the sealed payout</p>
       <div className="cb-cheque__payee"><small>Pay to</small>{payee}</div>
       <div className="cb-cheque__row">
         <span className="cb-cheque__amt">{amountDisplay}<small>tUSD8</small></span>
-        <span className="cb-cheque__valid">valid until<br />{sameDay(after, before) ? timeHM(before) : shortDateTime(before)}</span>
+        <span className="cb-cheque__valid">valid until<br />{hideDates ? "\u00a0" : sameDay(after, before) ? timeHM(before) : shortDateTime(before)}</span>
       </div>
       <div className="cb-cheque__micr" aria-hidden="true">
         <span>⑆{chainId}⑆ {shortAddr(registry)}</span>
