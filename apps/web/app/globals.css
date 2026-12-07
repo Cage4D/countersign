@@ -295,3 +295,14 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 .cb-chip[data-status=DUE] .cb-icon { color: var(--status-pending); }
 .cb-chip[data-status=LAPSED] .cb-icon { color: var(--status-closed); }
 .cb-chip[data-status=LAPSED] { color: var(--gloss-ink-2); }
+
+/* Segmented switch (key card: Create new / Import a file). The selected side is filled; the other is plain text. */
+.cb-seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface-1); }
+.cb-seg__opt {
+  height: calc(var(--control-h-s) - 8px); padding: 0 16px; border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out);
+}
+.cb-seg__opt[aria-checked="true"] { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-bright); cursor: default; }
+@media (hover: hover) and (pointer: fine) { .cb-seg__opt[aria-checked="false"]:hover { color: var(--ink); } }
+.cb-seg__opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }

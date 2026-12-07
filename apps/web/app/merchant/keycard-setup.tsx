@@ -43,6 +43,11 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
   const [downloaded, setDownloaded] = useState(false);
   const [saved, setSaved] = useState(false);
   const ids = { p: useId(), p2: useId(), f: useId(), h: useId() };
+  /** Switching source clears a stale error; a click also puts the cursor in that form's first field. */
+  const choose = (m: "create" | "import", focusField: boolean) => {
+    setMode(m); setErr(null);
+    if (focusField) requestAnimationFrame(() => document.getElementById(m === "create" ? ids.p : ids.f)?.focus());
+  };
   const strength = passphraseStrength(pass);
   const mismatch = mode === "create" && pass2.length > 0 && pass !== pass2;
   const canGo = pass.length >= MIN_PASSPHRASE && (mode === "create" ? pass === pass2 : !!file);
@@ -98,12 +103,7 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
   return (
     <div className="flex flex-col gap-4">
       <h3 className="t-heading" style={{ margin: 0 }}>{title}</h3>
-      {allowImport && (
-        <div role="tablist" aria-label="Key card source" className="flex gap-2">
-          <Button size="sm" variant={mode === "create" ? "outline" : "ghost"} role="tab" aria-selected={mode === "create"} onClick={() => setMode("create")}>Create new</Button>
-          <Button size="sm" variant={mode === "import" ? "outline" : "ghost"} role="tab" aria-selected={mode === "import"} onClick={() => setMode("import")}>Import a file</Button>
-        </div>
-      )}
+      {allowImport && <SourceSwitch mode={mode} onChange={choose} />}
       <p className="cb-muted" style={{ margin: 0 }}>
         {mode === "create"
           ? "We generate an ML-DSA-65 key in this browser and encrypt it with your passphrase. It never leaves this device unencrypted, and it is never sent to us."
@@ -133,6 +133,37 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
         </Button>
       </div>
       {!!err && <ErrorCallout message={cardErrorText(err) ?? undefined} error={cardErrorText(err) ? undefined : err} />}
+    </div>
+  );
+}
+
+const SOURCES = [
+  { mode: "create", label: "Create new" },
+  { mode: "import", label: "Import a file" },
+] as const;
+
+/**
+ * Create / import as one segmented switch (a radio group): the selected side is filled, the other is plain, so
+ * neither reads as a button waiting to be pressed. Arrow keys move between the two, like any radio group.
+ */
+function SourceSwitch({ mode, onChange }: { mode: "create" | "import"; onChange: (m: "create" | "import", focusField: boolean) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const next = (i + 1) % SOURCES.length;
+    refs.current[next]?.focus();
+    onChange(SOURCES[next].mode, false); // arrows keep focus on the switch, like any radio group
+  };
+  return (
+    <div role="radiogroup" aria-label="Key card source" className="cb-seg">
+      {SOURCES.map((o, i) => (
+        <button key={o.mode} ref={el => { refs.current[i] = el; }} type="button" role="radio" className="cb-seg__opt"
+          aria-checked={mode === o.mode} tabIndex={mode === o.mode ? 0 : -1}
+          onClick={() => onChange(o.mode, true)} onKeyDown={e => onKey(e, i)}>
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
