@@ -1,0 +1,22 @@
+<!-- @dsCard group="Cheques" height=360 subtitle="Book page row with status, detail, cancel" -->
+<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><style>body{margin:0;background:#000}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<div class="cb-root">
+<div aria-live="polite">
+<div class="cb-row">
+  <article class="cb-cheque cb-cheque--mini cb-gloss" aria-hidden="true"><div class="cb-cheque__head"><span>1/3</span><span>14:02</span></div><span></span><span class="cb-cheque__amt">0.50</span></article>
+  <div class="cb-row__main"><div class="cb-row__top"><span class="cb-row__amt">0.50 tUSD8</span><span class="cb-row__when">8 Dec, 14:02</span></div><span class="cb-row__detail"><a class="cb-tx" href="#">0x91c4…7be2</a></span></div>
+  <div class="cb-row__end"><span class="cb-chip cb-gloss" data-status="CASHED"><i class="ti ti-circle-check cb-icon" aria-hidden="true"></i>Cashed</span><a class="cb-btn cb-btn--sm cb-btn--ghost" href="#">Receipt</a></div>
+</div>
+<div class="cb-row">
+  <article class="cb-cheque cb-cheque--mini cb-gloss" aria-hidden="true"><div class="cb-cheque__head"><span>2/3</span><span>14:04</span></div><span></span><span class="cb-cheque__amt">0.50</span></article>
+  <div class="cb-row__main"><div class="cb-row__top"><span class="cb-row__amt">0.50 tUSD8</span><span class="cb-row__when">8 Dec, 14:04</span></div><span class="cb-row__detail">Not enough tUSD8 at 14:04. Retry at 14:05. Attempt 2.</span></div>
+  <div class="cb-row__end"><span class="cb-chip cb-gloss" data-status="BOUNCED"><i class="ti ti-rotate-clockwise cb-icon" aria-hidden="true"></i>Bounced, retrying</span><button class="cb-btn cb-btn--sm">Cancel</button></div>
+</div>
+<div class="cb-row">
+  <article class="cb-cheque cb-cheque--mini cb-gloss" aria-hidden="true"><div class="cb-cheque__head"><span>3/3</span><span>14:06</span></div><span></span><span class="cb-cheque__amt">0.50</span></article>
+  <div class="cb-row__main"><div class="cb-row__top"><span class="cb-row__amt">0.50 tUSD8</span><span class="cb-row__when">in <span class="cb-count">03:41</span></span></div><span class="cb-row__detail">Can be cashed from 8 Dec, 14:06</span></div>
+  <div class="cb-row__end"><span class="cb-chip cb-gloss" data-status="UPCOMING"><i class="ti ti-clock cb-icon" aria-hidden="true"></i>Upcoming</span><button class="cb-btn cb-btn--sm">Cancel</button></div>
+</div>
+</div>
+</div>

@@ -1,0 +1,23 @@
+<!-- @dsCard group="Drill" height=560 subtitle="Stolen ECDSA key vs ML-DSA-65 card, results, verdict" -->
+<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><style>body{margin:0;background:#000}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<div class="cb-root">
+<div style="display:flex;flex-direction:column;gap:24px">
+<div class="cb-drill">
+  <section class="cb-drill__col cb-drill__col--stolen">
+    <span class="cb-drill__kicker cb-drill__kicker--stolen"><i class="ti ti-key cb-icon" aria-hidden="true"></i>Stolen everyday key (ECDSA)</span>
+    <p class="cb-muted" style="margin:0">An attacker has stolen Northwind's normal wallet key. They try to redirect every future cheque to themselves.</p>
+  </section>
+  <section class="cb-drill__col cb-drill__col--pq">
+    <span class="cb-drill__kicker cb-drill__kicker--pq"><i class="ti ti-shield-check cb-icon" aria-hidden="true"></i>Post-quantum key card (ML-DSA-65)</span>
+    <p class="cb-muted" style="margin:0">Changing where cheques pay needs Northwind's ML-DSA-65 signature, checked on-chain.</p>
+  </section>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px" aria-live="polite">
+  <div class="cb-attack cb-gloss--attack"><i class="ti ti-shield-x cb-icon" aria-hidden="true"></i><div><div class="cb-attack__name">Forged post-quantum signature</div><div class="cb-attack__meta">Mined ✓ · Reverted: BadPQSignature · 3,912,448 gas</div></div><a class="cb-tx" href="#" style="color:var(--attack-text);border-color:#ff6b6b55">0x4e1a…09bc</a></div>
+  <div class="cb-attack cb-gloss--attack"><i class="ti ti-shield-x cb-icon" aria-hidden="true"></i><div><div class="cb-attack__name">Replayed old signature</div><div class="cb-attack__meta">Mined ✓ · Reverted: BadPQSignature · 3,904,117 gas · replay of <a href="#">0x77d2…a5e0</a></div></div><a class="cb-tx" href="#" style="color:var(--attack-text);border-color:#ff6b6b55">0x8c03…f2d6</a></div>
+  <div class="cb-attack cb-attack--pending"><span class="cb-spin cb-icon" aria-hidden="true"></span><div><div class="cb-attack__name">Checking payout…</div><div class="cb-attack__meta">Reading the registry</div></div><span></span></div>
+</div>
+<div class="cb-verdict"><i class="ti ti-circle-check cb-icon" aria-hidden="true"></i><div><p class="cb-heading">Payout unchanged.</p><p class="cb-muted" style="margin:0">The stolen key couldn't redirect a single cheque.</p></div><button class="cb-btn cb-btn--primary" style="margin-left:auto">Now change it the right way</button></div>
+</div>
+</div>

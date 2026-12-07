@@ -1,0 +1,44 @@
+<!-- @dsCard group="Cheques" height=420 subtitle="Signature moment: the ink sets as dust" -->
+<link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><style>body{margin:0;background:#000}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<div class="cb-root">
+<p class="cb-typed" id="dm-label" style="margin:0 0 16px">Signing cheque 2 of 3<span class="cb-caret" aria-hidden="true"></span></p>
+<div class="cb-dust" id="dm-wrap"><canvas id="dm-canvas" aria-hidden="true"></canvas>
+<article id="dm-card" class="cb-cheque cb-gloss " aria-label="Cheque 2 of 3 to Northwind Hosting, 0.50 tUSD8, dated 8 Dec 2026 · 14:04">
+  <div class="cb-cheque__head"><span>No. 2/3</span><span>8 Dec 2026 · 14:04</span></div>
+  <p class="cb-cheque__fine">Can only be cashed by the Chequebook registry, into the sealed payout</p>
+  <div class="cb-cheque__payee"><small>Pay to</small>Northwind Hosting</div>
+  <div class="cb-cheque__row"><span class="cb-cheque__amt">0.50<small>tUSD8</small></span><span class="cb-cheque__valid">valid until<br>14:09</span></div>
+  <div class="cb-cheque__micr" aria-hidden="true"><span>⑆44005⑆ 0x3fA1…9c0E</span><span>⑈b3e0…44d1⑈</span></div>
+</article></div>
+<p style="margin:16px 0 0"><button class="cb-btn cb-btn--sm" id="dm-replay">Replay</button></p>
+<script>
+(function(){
+  const CONFIG={duration:900,edgeSoftness:.08,particlesPerFrame:16,driftMin:40,driftMax:160,sizeMin:.8,sizeMax:2.2,life:650,blurStart:6};
+  const card=document.getElementById('dm-card'),cv=document.getElementById('dm-canvas'),label=document.getElementById('dm-label');
+  const ctx=cv.getContext('2d');const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let parts=[],t0=0,raf=0;
+  function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)}
+  const ease=t=>1-Math.pow(1-t,3);
+  function frame(now){
+    const t=Math.min((now-t0)/CONFIG.duration,1),p=ease(t),w=card.offsetWidth,h=card.offsetHeight,pad=160;
+    const edge=p*100;
+    card.style.webkitMaskImage=card.style.maskImage=`linear-gradient(90deg,#000 ${edge-CONFIG.edgeSoftness*100}%,transparent ${edge}%)`;
+    card.style.filter=`blur(${(1-p)*CONFIG.blurStart}px)`;
+    if(t<1){for(let i=0;i<CONFIG.particlesPerFrame;i++)parts.push({x:pad+p*w,y:24+Math.random()*h,vx:-(CONFIG.driftMin+Math.random()*(CONFIG.driftMax-CONFIG.driftMin)),vy:(Math.random()-.5)*18,s:CONFIG.sizeMin+Math.random()*(CONFIG.sizeMax-CONFIG.sizeMin),b:now})}
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts=parts.filter(q=>now-q.b<CONFIG.life);
+    for(const q of parts){const a=(now-q.b)/CONFIG.life,dt=(now-q.b)/1000;ctx.fillStyle=`rgba(255,255,255,${(1-a)*.85})`;ctx.fillRect(q.x+q.vx*dt,q.y+q.vy*dt,q.s,q.s)}
+    if(t<1||parts.length)raf=requestAnimationFrame(frame);else{card.style.maskImage=card.style.webkitMaskImage='none';card.style.filter='none'}
+  }
+  function play(){
+    cancelAnimationFrame(raf);parts=[];size();
+    label.innerHTML='Signing cheque 2 of 3<span class="cb-caret" aria-hidden="true"></span>';
+    if(reduce){card.style.transition='opacity 200ms';card.style.opacity=0;requestAnimationFrame(()=>{card.style.opacity=1});label.textContent='Cheque 2 of 3 signed';return}
+    setTimeout(()=>{label.textContent='Cheque 2 of 3 signed';t0=performance.now();raf=requestAnimationFrame(frame)},700);
+    card.style.maskImage=card.style.webkitMaskImage='linear-gradient(90deg,transparent,transparent)';
+  }
+  document.getElementById('dm-replay').onclick=play;play();
+})();
+</script>
+</div>
