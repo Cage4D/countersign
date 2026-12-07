@@ -1,0 +1,126 @@
+"use client";
+import { useState } from "react";
+import { CANCELLABLE_STATUSES, type ChequeView, type ChequebookView } from "@chequebook/shared";
+import { AddressChip, Button, ButtonLink, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
+import { MerchantHeader } from "@/components/MerchantHeader.tsx";
+import { RouteChangeNotice } from "@/components/RouteChangeNotice.tsx";
+import { Spinner } from "@/components/icons.tsx";
+import { api, isApiError } from "@/lib/api.ts";
+import { useCancel } from "@/lib/cancel.ts";
+import { describeError } from "@/lib/errors.ts";
+import { planSummary, shortAddr, shortDateTime, toDate } from "@/lib/format.ts";
+import { useApiConfig, useBook, useMerchantPublic, useReceiptHref } from "@/lib/queries.ts";
+import { useNow } from "@/lib/use-now.ts";
+import { useWallet } from "@/lib/wallet.ts";
+
+export function BookView({ id, lowBalance }: { id: string; lowBalance: boolean }) {
+  const book = useBook(id);
+  const now = useNow(1000);
+  if (book.isPending) return <Shell><p className="cb-muted flex items-center gap-2"><Spinner />Loading your cheque book…</p></Shell>;
+  if (book.error || !book.data) {
+    return <Shell><ErrorCallout error={book.error} message={isApiError(book.error, "NOT_FOUND") ? "We couldn't find this cheque book." : undefined}
+      action={<ButtonLink size="sm" href="/books">Your books</ButtonLink>} /></Shell>;
+  }
+  return <Shell><Book book={book.data} now={now} lowBalance={lowBalance} refetching={book.isFetching} /></Shell>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 py-10">{children}</div>;
+}
+
+function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lowBalance: boolean; refetching: boolean }) {
+  const config = useApiConfig();
+  const merchantQ = useMerchantPublic(book.merchant.id);
+  const merchant = merchantQ.data ?? book.merchant;
+  const w = useWallet();
+  const cancel = useCancel(book);
+  const n = book.cheques.length;
+  const cashed = book.cheques.filter(c => c.status === "CASHED").length;
+  const remaining = book.cheques.filter(c => CANCELLABLE_STATUSES.includes(c.status));
+  const isPayer = !!w.address && w.address.toLowerCase() === book.payer.toLowerCase();
+  const next = book.cheques.find(c => c.status === "UPCOMING" && toDate(c.dueAt).getTime() > now);
+  const first = book.cheques[0];
+
+  const guard = (): boolean => {
+    if (!w.connected) { w.connect(); return false; }
+    if (w.wrongChain) { w.switchToAevum(); return false; }
+    return true;
+  };
+  const cancelOne = (c: ChequeView) => { if (guard()) void cancel.run([{ i: c.i, nonce: c.nonce, status: c.status }]); };
+  const cancelRemaining = () => { if (guard()) void cancel.run(remaining.map(c => ({ i: c.i, nonce: c.nonce, status: c.status }))); };
+
+  return (
+    <>
+      <RouteChangeNotice merchant={merchant} now={now}
+        action={remaining.length > 0 && (
+          <Button size="sm" onClick={cancelRemaining} busy={!!cancel.progress} disabled={!!w.address && !isPayer}>
+            {cancel.progress ? `Signing ${cancel.progress.i} of ${cancel.progress.k}` : "Cancel my remaining cheques"}
+          </Button>
+        )} />
+      {lowBalance && first && first.status !== "CASHED" && (
+        <NoticeBanner variant="warn" title={`Top up before ${shortDateTime(first.dueAt)}`}>
+          Your balance is below cheque 1. It will bounce, then be retried.
+        </NoticeBanner>
+      )}
+
+      <section className="bg-canvas flex flex-col gap-4 py-2">
+        <MerchantHeader merchant={merchant} routeDelaySec={config.data?.routeDelay} kicker={`CHEQUE BOOK · ${planSummary(book.plan).toUpperCase()}`} />
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="t-heading">{cashed} of {n} cashed</span>
+          <span className="cb-muted">Written by</span>
+          <AddressChip address={book.payer} label="payer address" />
+        </div>
+        {next && <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />}
+      </section>
+
+      <section className="bg-canvas" aria-label="Cheques">
+        <div aria-live="polite">
+          {book.cheques.map(c => (
+            <Row key={c.i} c={c} n={n} payee={merchant.name} now={now}
+              onCancel={() => cancelOne(c)} busy={cancel.busy === c.i}
+              canCancel={!w.address || isPayer} />
+          ))}
+        </div>
+        {remaining.length > 0 && <p className="cb-muted" style={{ margin: "12px 0 0" }}>Free: we submit it for you.</p>}
+        {w.address && !isPayer && remaining.length > 0 && (
+          <p className="cb-muted" style={{ margin: "8px 0 0" }}>Only the wallet that wrote this book ({shortAddr(book.payer)}) can cancel its cheques.</p>
+        )}
+      </section>
+
+      {cancel.error && <CancelError error={cancel.error.err} status={cancel.error.status} />}
+      {config.data?.demoMode && <Nudge book={book} now={now} />}
+    </>
+  );
+}
+
+function Row({ c, n, payee, now, onCancel, busy, canCancel }: { c: ChequeView; n: number; payee: string; now: number; onCancel: () => void; busy: boolean; canCancel: boolean }) {
+  const receiptHref = useReceiptHref(c.status === "CASHED" ? c.cashTx : null, c.nonce);
+  return <ChequeRow cheque={c} count={n} payee={payee} now={now || Date.now()} receiptHref={receiptHref} onCancel={canCancel ? onCancel : undefined} cancelBusy={busy} />;
+}
+
+function CancelError({ error, status }: { error: unknown; status?: string }) {
+  const d = describeError(error, { status });
+  if (d.code === "USER_REJECTED") return <ErrorCallout tone="neutral" message="Cancelled. Nothing was changed." />;
+  return <ErrorCallout error={error} status={status} />;
+}
+
+/** Demo only: cash due cheques now instead of waiting for the minute tick (global 1 per 10 s; 429 ignored). */
+function Nudge({ book, now }: { book: ChequebookView; now: number }) {
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const due = book.cheques.some(c => (c.status === "UPCOMING" || c.status === "BOUNCED") && now && toDate(c.dueAt).getTime() <= now && toDate(c.expiresAt).getTime() > now);
+  if (!due) return null;
+  const go = async () => {
+    setState("sending");
+    try { await api("/demo/nudge", { body: {} }); } catch (e) { if (!isApiError(e, "RATE_LIMITED")) console.warn("[chequebook] nudge failed"); }
+    setState("sent");
+    setTimeout(() => setState("idle"), 10_000);
+  };
+  return (
+    <div className="flex items-center gap-3">
+      <Button variant="ghost" size="sm" onClick={go} busy={state === "sending"} disabled={state === "sent"}>
+        {state === "sent" ? "Asked the cashier. Checking…" : "Cash due cheques now"}
+      </Button>
+      <span className="cb-muted" style={{ fontSize: 13 }}>Demo: otherwise the cashier runs every minute.</span>
+    </div>
+  );
+}

@@ -19,6 +19,8 @@ type Props = {
   state?: "signed" | "ghost" | "void";
   /** Mini cheques inside rows are decorative (the row carries the words). */
   decorative?: boolean;
+  /** Before a wallet connects the nonce isn't known (it depends on the payer): the MICR shows dots, not a fake value. */
+  hideNonce?: boolean;
 };
 
 function facts(c: BookCheque | ChequeView) {
@@ -28,7 +30,7 @@ function facts(c: BookCheque | ChequeView) {
 }
 
 /** The centrepiece: a glossy black landscape cheque, lit from the left, with a MICR line. */
-export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative }: Props) {
+export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative, hideNonce }: Props) {
   const { registry, chainId, after, before } = facts(cheque);
   const n = cheque.i + 1;
   const stateWords = state === "ghost" ? ", not signed yet" : state === "void" ? ", cancelled" : "";
@@ -57,7 +59,7 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
       </div>
       <div className="cb-cheque__micr" aria-hidden="true">
         <span>⑆{chainId}⑆ {shortAddr(registry)}</span>
-        <span>⑈{short44(cheque.nonce)}⑈</span>
+        <span>⑈{hideNonce ? "····…····" : short44(cheque.nonce)}⑈</span>
       </div>
     </article>
   );
