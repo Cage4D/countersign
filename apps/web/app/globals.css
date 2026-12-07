@@ -213,3 +213,35 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
   .cb-activity__row { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .cb-activity__row > :last-child { display: none; }
 }
+
+/* ---- FE-5 quiet motion. Everything here is off under prefers-reduced-motion. ---- */
+@property --hl { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+/* Hover light: the gloss highlight leans toward the pointer (≤ 8% shift of the stops). Set by <QuietMotion>. */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cb-cheque.cb-gloss, .cb-key.cb-gloss, .cb-btn--primary {
+    background: linear-gradient(100deg, var(--gloss-hi) calc(var(--hl) * 8%), var(--gloss-mid) calc(55% + var(--hl) * 8%), var(--gloss-lo) 100%);
+    transition: --hl 300ms ease-out;
+  }
+  .cb-btn--primary:hover {
+    background: linear-gradient(100deg, var(--gloss-hi-press) calc(var(--hl) * 8%), var(--gloss-mid) calc(60% + var(--hl) * 8%), var(--gloss-lo) 100%);
+  }
+}
+
+/* Entrance: below-the-fold sections fade up 8px once. */
+@media (prefers-reduced-motion: no-preference) {
+  .cb-reveal { transition: opacity 400ms ease-out, transform 400ms ease-out; }
+  .cb-reveal.is-pending { opacity: 0; transform: translateY(8px); }
+
+  /* New activity rows slide in. */
+  @keyframes cb-slide-in { from { opacity: 0; transform: translateY(-6px); } }
+  .cb-activity__row.is-new { animation: cb-slide-in 300ms ease-out; }
+
+  /* A status change: one soft highlight on the row. */
+  @keyframes cb-row-flash { from { background-color: #ffffff12; } to { background-color: transparent; } }
+  .cb-row.is-changed { animation: cb-row-flash 600ms ease-out; }
+
+  /* The block indicator's dot pulses once when a new block arrives. */
+  @keyframes cb-dot-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-cashed) 60%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+  .cb-net__dot.is-pulse { animation: cb-dot-pulse 1.5s ease-out; }
+}

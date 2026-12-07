@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconNotebook } from "@tabler/icons-react";
-import { useAccount, useConnect, useSwitchChain } from "wagmi";
+import { useEffect, useRef, useState } from "react";
+import { useAccount, useBlockNumber, useConnect, useSwitchChain } from "wagmi";
 import { aevum } from "@chequebook/shared";
 import { AddressChip } from "./AddressChip.tsx";
 import { Button } from "./Button.tsx";
@@ -26,10 +27,14 @@ type ViewProps = {
   onSwitch?: () => void;
   connecting?: boolean;
   switching?: boolean;
+  /** Latest Aevum block, from the RPC every ~10 s. */
+  block?: bigint;
+  /** Bumps when the block changes: the dot pulses once. */
+  pulse?: number;
 };
 
 /** Presentational bar: brand, links, network chip, address. Flat, never glossy. */
-export function TopBarView({ network, address, hideLinks, current, onConnect, onSwitch, connecting, switching }: ViewProps) {
+export function TopBarView({ network, address, hideLinks, current, onConnect, onSwitch, connecting, switching, block, pulse }: ViewProps) {
   return (
     <header className="cb-top">
       <Link className="cb-top__brand" href="/"><Icon as={IconNotebook} />Chequebook</Link>
@@ -47,7 +52,10 @@ export function TopBarView({ network, address, hideLinks, current, onConnect, on
             <Button size="sm" variant="primary" onClick={onSwitch} busy={switching}>Switch to Aevum</Button>
           </>
         ) : (
-          <span className="cb-net"><span className="cb-net__dot" aria-hidden="true" />Aevum {aevum.id}</span>
+          <span className="cb-net" title={`Aevum (chain ${aevum.id})`}>
+            <span key={pulse} className={pulse ? "cb-net__dot is-pulse" : "cb-net__dot"} aria-hidden="true" />
+            {block !== undefined ? <>Aevum · block <span className="t-mono-data" style={{ fontSize: 12 }}>{block.toLocaleString("en-US")}</span></> : <>Aevum {aevum.id}</>}
+          </span>
         )}
         {network === "disconnected" || !address
           ? <Button size="sm" onClick={onConnect} busy={connecting}>Connect wallet</Button>
@@ -64,6 +72,14 @@ export function TopBar({ hideLinks }: { hideLinks?: boolean }) {
   const { connect, connectors, isPending: connecting } = useConnect();
   const { switchChain, isPending: switching } = useSwitchChain();
   const network: NetworkState = status !== "connected" ? "disconnected" : chainId === aevum.id ? "ok" : "wrong";
+  const { data: block } = useBlockNumber({ chainId: aevum.id, query: { refetchInterval: 10_000 } });
+  const [pulse, setPulse] = useState(0);
+  const seen = useRef<bigint | undefined>(undefined);
+  useEffect(() => {
+    if (block === undefined) return;
+    if (seen.current !== undefined && block !== seen.current) setPulse(p => p + 1);
+    seen.current = block;
+  }, [block]);
   return (
     <TopBarView
       network={network}
@@ -72,6 +88,8 @@ export function TopBar({ hideLinks }: { hideLinks?: boolean }) {
       current={pathname}
       connecting={connecting || status === "reconnecting"}
       switching={switching}
+      block={block}
+      pulse={pulse}
       onConnect={() => { const c = connectors[0]; if (c) connect({ connector: c, chainId: aevum.id }); }}
       onSwitch={() => switchChain({ chainId: aevum.id, addEthereumChainParameter: { rpcUrls: [...aevum.rpcUrls.default.http], blockExplorerUrls: [aevum.blockExplorers.default.url] } })}
     />

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { IconCircleCheck, IconShieldX } from "@tabler/icons-react";
 import type { DemoMerchantEvent } from "@chequebook/shared";
 import { ChequeCard, ChequeRow, KeyCard, SealBadge, SealSets, StatusChip, TxLink } from "@/components/index.ts";
@@ -22,7 +23,7 @@ export function HowItWorks() {
   const rows = base ? sampleCheques(now - 8 * 60_000, ["CASHED", "CANCELLED", "UPCOMING"], 360) : [];
   return (
     <section className="flex flex-col gap-6" aria-labelledby="how-title">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-2 cb-reveal">
         <span className="cb-coord">HOW IT WORKS · SAMPLE DATA</span>
         <h2 id="how-title" className="cb-display-l" style={{ margin: 0 }}>Four steps, all on-chain.</h2>
       </header>
@@ -102,8 +103,12 @@ export function RecentActivity() {
   const q = useDemoMerchantStatus(config.data?.demoMode === true);
   const now = useNow(5_000);
   const events = (q.data?.lastEvents ?? []).slice().sort((a, b) => b.receivedAt.localeCompare(a.receivedAt)).slice(0, 5);
+  // Rows that arrive after the first load slide in; the first batch just appears.
+  const known = useRef<Set<string> | null>(null);
+  const fresh = known.current ? new Set(events.filter(e => !known.current!.has(e.id)).map(e => e.id)) : new Set<string>();
+  useEffect(() => { if (q.data) known.current = new Set([...(known.current ?? []), ...q.data.lastEvents.map(e => e.id)]); }, [q.data]);
   return (
-    <section className="cb-box flex flex-col gap-3" aria-labelledby="activity-title">
+    <section className="cb-box flex flex-col gap-3 cb-reveal" aria-labelledby="activity-title">
       <span className="cb-box__coord cb-coord">LIVE · NORTHWIND HOSTING</span>
       <h2 id="activity-title" className="t-heading" style={{ margin: 0 }}>Recent activity</h2>
       {config.data && !config.data.demoMode ? <p className="cb-muted" style={{ margin: 0 }}>Live activity shows on the demo deployment.</p>
@@ -111,18 +116,18 @@ export function RecentActivity() {
         : !events.length ? <p className="cb-muted" style={{ margin: 0 }}>Nothing yet. Write a book on the demo plan and it appears here.</p>
         : (
           <ul className="cb-activity" aria-live="polite">
-            {events.map(e => <ActivityRow key={e.id} e={e} now={now} />)}
+            {events.map(e => <ActivityRow key={e.id} e={e} now={now} fresh={fresh.has(e.id)} />)}
           </ul>
         )}
     </section>
   );
 }
 
-function ActivityRow({ e, now }: { e: DemoMerchantEvent; now: number }) {
+function ActivityRow({ e, now, fresh }: { e: DemoMerchantEvent; now: number; fresh: boolean }) {
   const d = e.data ?? {};
   const status = EVENT_STATUS[e.type as keyof typeof EVENT_STATUS];
   return (
-    <li className="cb-activity__row">
+    <li className={fresh ? "cb-activity__row is-new" : "cb-activity__row"}>
       <span className="cb-muted cb-activity__when">{relative(new Date(e.receivedAt).getTime(), now)}</span>
       <span className="cb-activity__what">
         {status ? <StatusChip status={status} /> : null}

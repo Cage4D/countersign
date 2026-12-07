@@ -36,6 +36,9 @@ for (const width of WIDTHS) for (const [path, text] of PAGES) {
       await page.evaluate(() => window.scrollTo(0, 0));
     }
     await page.waitForTimeout(1500);
+    // Walk down the page so one-time entrance reveals have played, then back up.
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+    await page.waitForTimeout(600);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}${path.replace(/[^a-z0-9]+/gi, "_").slice(0, 40) || "_home"}.png`, fullPage: true });
     // No horizontal overflow at any width (the dev-only gallery is exempt).
     if (path !== "/dev/ui") expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

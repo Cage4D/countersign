@@ -4,6 +4,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { WagmiProvider } from "wagmi";
 import { ApiError } from "@/lib/api.ts";
 import { wagmiConfig } from "@/lib/wagmi.ts";
+import { QuietMotion } from "@/components/QuietMotion.tsx";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(() => {
@@ -26,7 +27,7 @@ export function Providers({ children }: { children: ReactNode }) {
   });
   return (
     <WagmiProvider config={wagmiConfig}>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}><QuietMotion />{children}</QueryClientProvider>
     </WagmiProvider>
   );
 }

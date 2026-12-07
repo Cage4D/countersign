@@ -1,0 +1,68 @@
+"use client";
+import { useEffect } from "react";
+
+const LIT = ".cb-cheque.cb-gloss, .cb-key.cb-gloss, .cb-btn--primary";
+
+/**
+ * The site's quiet motion, wired once for every page (FE-5):
+ * - Hover light: on a fine pointer, glossy cheques, key cards and the primary button tilt their highlight toward
+ *   the pointer (--hl, -1…1, which shifts the gradient stops by at most 8%). rAF-throttled. No tilt, no transform.
+ * - Entrance: `.cb-reveal` elements that start below the fold fade up 8px over 400ms the first time they're seen,
+ *   staggered 40ms within a batch. Anything already on screen is left alone (no flash).
+ * Reduced motion: neither runs.
+ */
+export function QuietMotion() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Hover light.
+    let raf = 0, last: HTMLElement | null = null, ev: PointerEvent | null = null;
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    const paint = () => {
+      raf = 0;
+      if (!ev) return;
+      const el = (ev.target as Element | null)?.closest?.<HTMLElement>(LIT) ?? null;
+      if (last && last !== el) last.style.setProperty("--hl", "0");
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width) * 2 - 1));
+        el.style.setProperty("--hl", x.toFixed(3));
+      }
+      last = el;
+    };
+    const onMove = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; ev = e; if (!raf) raf = requestAnimationFrame(paint); };
+    if (fine) document.addEventListener("pointermove", onMove, { passive: true });
+
+    // Entrance.
+    const io = new IntersectionObserver(entries => {
+      let i = 0;
+      for (const e of entries) {
+        const el = e.target as HTMLElement;
+        if (!el.dataset.revealSeen) {
+          el.dataset.revealSeen = "1";
+          if (e.isIntersecting) { io.unobserve(el); continue; } // already on screen: leave it be
+          el.classList.add("is-pending");
+          continue;
+        }
+        if (e.isIntersecting) {
+          el.style.transitionDelay = `${Math.min(i++, 8) * 40}ms`;
+          el.classList.remove("is-pending");
+          io.unobserve(el);
+          el.addEventListener("transitionend", () => { el.style.transitionDelay = ""; }, { once: true });
+        }
+      }
+    }, { rootMargin: "0px 0px -40px 0px" });
+    const scan = () => document.querySelectorAll<HTMLElement>(".cb-reveal:not([data-reveal-seen])").forEach(el => io.observe(el));
+    scan();
+    let pending = 0;
+    const mo = new MutationObserver(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; scan(); }); });
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf); cancelAnimationFrame(pending);
+      io.disconnect(); mo.disconnect();
+    };
+  }, []);
+  return null;
+}

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import type { ChequeView } from "@chequebook/shared";
 import { CANCELLABLE_STATUSES } from "@chequebook/shared";
 import { shortDateTime, timeHM, toDate } from "@/lib/format.ts";
@@ -45,8 +46,18 @@ export function ChequeRow({ cheque: c, count, payee, receiptHref, onCancel, canc
   const due = toDate(c.dueAt).getTime();
   const soon = due > now && due - now < 3_600_000;
   const cancellable = CANCELLABLE_STATUSES.includes(c.status) && onCancel;
+  // A status change gets one soft 600ms highlight (the chip itself cross-fades).
+  const prev = useRef(c.status);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (prev.current === c.status) return;
+    prev.current = c.status;
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 600);
+    return () => clearTimeout(t);
+  }, [c.status]);
   return (
-    <div className="cb-row">
+    <div className={flash ? "cb-row is-changed" : "cb-row"}>
       <ChequeCard cheque={c} count={count} payee={payee} amountDisplay={c.amountDisplay} variant="mini"
         state={c.status === "CANCELLED" ? "void" : "signed"} decorative />
       <div className="cb-row__main">
