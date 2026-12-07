@@ -189,3 +189,27 @@ dialog::backdrop { background: var(--canvas); opacity: .72; }
   .cb-sets__key .cb-key__fp { font-size: 14px; }
   .cb-sets__chip { align-self: flex-end; margin: 0 28px 0 0; order: -1; }
 }
+
+/* Home: "How it works" tiles (two across from tablets up, one on phones). */
+.cb-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 620px) { .cb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1400px) { .cb-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cb-tile { border: 1px solid var(--line); border-radius: var(--radius-cheque); padding: var(--space-6) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.cb-tile__demo { margin-top: auto; padding-top: var(--space-4); container-type: inline-size; }
+.cb-tile__demo .cb-cheque--mini { width: calc((100% - 2 * var(--space-2)) / 3); max-width: 132px; min-width: 0; }
+.cb-tile__list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.cb-tile__list li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cb-tile__rows .cb-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-2) 0; min-height: 0; }
+.cb-tile__rows .cb-row .cb-cheque--mini { display: none; }
+.cb-tile__rows .cb-row__detail { display: none; }
+.cb-tile__verdict { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-2); font-size: 14px; }
+.cb-tile__verdict .cb-icon { color: var(--status-cashed); }
+
+/* Home: recent activity. */
+.cb-activity { list-style: none; margin: 0; padding: 0; }
+.cb-activity__row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.cb-activity__what { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+@media (max-width: 520px) {
+  .cb-activity__row { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .cb-activity__row > :last-child { display: none; }
+}

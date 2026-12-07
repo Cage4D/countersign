@@ -28,6 +28,13 @@ for (const width of WIDTHS) for (const [path, text] of PAGES) {
     await page.setViewportSize({ width, height: width > 600 ? 900 : 844 });
     await page.goto(path);
     await expect(page.getByText(text).first()).toBeVisible({ timeout: 20_000 });
+    if (path === "/") {
+      // The hero plays once on view and must land on its final frame: the seal badge fully shown.
+      await page.locator(".cb-sets").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(4500);
+      await expect.poll(() => page.locator(".cb-sets__badge").evaluate(el => getComputedStyle(el).opacity)).toBe("1");
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
     await page.waitForTimeout(1500);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}${path.replace(/[^a-z0-9]+/gi, "_").slice(0, 40) || "_home"}.png`, fullPage: true });
     // No horizontal overflow at any width (the dev-only gallery is exempt).
