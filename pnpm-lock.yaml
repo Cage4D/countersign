@@ -90,6 +90,9 @@ importers:
       '@chequebook/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@tabler/icons-react':
         specifier: 3.55.0
         version: 3.55.0(react@19.3.1)
