@@ -146,7 +146,14 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
         <Schedule cheques={cheques} amountDisplay={plan.amountDisplay} now={now} />
         <section className="flex flex-col gap-4" aria-label="Write your cheques">
           {label && <TypedLabel caret={phase === "signing"}>{label}</TypedLabel>}
-          <WalletPrompt why="Connect the wallet you'll pay from. Signing is free.">
+          {!w.onAevum && (
+            // Before a wallet: the Write button is already here, waiting, with the one step that unlocks it beside it.
+            <div className="flex flex-wrap items-start gap-3">
+              <WalletPrompt why="Connect the wallet you'll pay from. Signing is free.">{null}</WalletPrompt>
+              {w.hasWallet && !w.wrongChain && <Button disabled>{`Write ${n} cheque${n === 1 ? "" : "s"}`}</Button>}
+            </div>
+          )}
+          {w.onAevum && <>
             <StartTime value={writer.startTime} onChange={writer.setStartTime} disabled={busy || signedCount > 0} now={now} />
             {demoMode && w.address && <Faucet address={w.address} amount={BigInt(plan.amount)} firstDate={cheques[0] ? toDate(cheques[0].validAfter) : null} />}
             <div className="flex flex-col items-start gap-2">
@@ -157,7 +164,7 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
               <p className="cb-muted" style={{ margin: 0 }}>Signing is free. Nothing leaves your wallet until each date.</p>
             </div>
             <WriterError writer={writer} plan={plan} />
-          </WalletPrompt>
+          </>}
         </section>
       </>
     } />
