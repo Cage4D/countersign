@@ -1,0 +1,74 @@
+/* GENERATED from docs/design-system by scripts/sync-design-system.mjs. Do not edit. */
+/* Chequebook — generated from tokens.json */
+:root{
+  --canvas: #000000;
+  --surface-1: #0a0a0a;
+  --surface-2: #141414;
+  --ink: #ffffff;
+  --ink-2: #a3a3a3;
+  --ink-3: #808080;
+  --gloss-ink-2: #b8b8b8;
+  --on-ink: #000000;
+  --line: #262626;
+  --line-strong: #5e5e5e;
+  --line-bright: #d4d4d4;
+  --gloss-hi: #3a3a3a;
+  --gloss-mid: #161616;
+  --gloss-lo: #0a0a0a;
+  --gloss-hi-press: #4a4a4a;
+  --seal: #3d6bff;
+  --seal-text: #8fa8ff;
+  --seal-line: #5b82ff;
+  --seal-bg: #3d6bff1f;
+  --status-cashed: #5ee38b;
+  --status-bounced: #f5c451;
+  --status-pending: #ffffff;
+  --status-closed: #a3a3a3;
+  --attack: #ff6b6b;
+  --attack-text: #ffb3b3;
+  --attack-hi: #4a1c1c;
+  --attack-lo: #1a0b0b;
+  --danger: #ff6b6b;
+  --danger-bg: #ff6b6b1f;
+  --nw-canvas: #1b1d1b;
+  --nw-surface: #232623;
+  --nw-line: #343834;
+  --nw-ink: #d8ded8;
+  --nw-ink-2: #9aa39a;
+  --nw-phosphor: #9cf09c;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --control-h: 44px;
+  --control-h-s: 36px;
+  --chip-h: 28px;
+  --row-h: 72px;
+  --cheque-w: 440px;
+  --dot: 5px;
+  --radius-none: 0;
+  --radius-cheque: 16px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+  --gloss-edge: inset 0 1px 0 #ffffff26, inset 0 0 0 1px #ffffff0d;
+  --gloss-edge-attack: inset 0 1px 0 #ff6b6b33, inset 0 0 0 1px #ff6b6b14;
+  --focus-ring: 0 0 0 2px #000000, 0 0 0 4px #3d6bff;
+  --lift: 0 18px 40px #000000;
+  --font-display: Manrope, system-ui, sans-serif;
+  --font-text: Manrope, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+}
+.t-display-xl{font-family:var(--font-display);font-size:64px;line-height:66px;font-weight:300;letter-spacing:-0.03em;}
+.t-display-l{font-family:var(--font-display);font-size:44px;line-height:48px;font-weight:300;letter-spacing:-0.025em;}
+.t-heading{font-family:var(--font-display);font-size:24px;line-height:30px;font-weight:400;letter-spacing:-0.015em;}
+.t-body{font-family:var(--font-text);font-size:16px;line-height:26px;font-weight:400;}
+.t-body-s{font-family:var(--font-text);font-size:14px;line-height:22px;font-weight:400;}
+.t-label{font-family:var(--font-text);font-size:13px;line-height:18px;font-weight:500;}
+.t-mono-coord{font-family:var(--font-mono);font-size:11px;line-height:14px;font-weight:400;letter-spacing:0.04em;}
+.t-mono-data{font-family:var(--font-mono);font-size:13px;line-height:20px;font-weight:400;}
+.t-mono-micr{font-family:var(--font-mono);font-size:12px;line-height:16px;font-weight:400;letter-spacing:0.08em;}
+.t-mono-amount{font-family:var(--font-mono);font-size:32px;line-height:36px;font-weight:300;letter-spacing:-0.02em;}

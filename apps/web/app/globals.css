@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/*
+ * Tailwind maps onto the design-system variables (styles/tokens.css). The default palette is
+ * cleared so no raw colour can slip into a component: bg-canvas, text-ink-2, border-line, …
+ */
+@theme inline {
+  --color-*: initial;
+  --color-canvas: var(--canvas);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-gloss-ink-2: var(--gloss-ink-2);
+  --color-on-ink: var(--on-ink);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-bright: var(--line-bright);
+  --color-seal: var(--seal);
+  --color-seal-text: var(--seal-text);
+  --color-seal-line: var(--seal-line);
+  --color-seal-bg: var(--seal-bg);
+  --color-status-cashed: var(--status-cashed);
+  --color-status-bounced: var(--status-bounced);
+  --color-status-pending: var(--status-pending);
+  --color-status-closed: var(--status-closed);
+  --color-attack: var(--attack);
+  --color-attack-text: var(--attack-text);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-nw-canvas: var(--nw-canvas);
+  --color-nw-surface: var(--nw-surface);
+  --color-nw-line: var(--nw-line);
+  --color-nw-ink: var(--nw-ink);
+  --color-nw-ink-2: var(--nw-ink-2);
+  --color-nw-phosphor: var(--nw-phosphor);
+
+  /* 4px base: p-1 = space-1, p-4 = space-4, p-12 = space-12 (the grid pitch), p-16 = space-16. */
+  --spacing: var(--space-1);
+
+  --radius-*: initial;
+  --radius-none: 0;
+  --radius-cheque: 16px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+
+  --font-*: initial;
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --font-text: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --shadow-*: initial;
+  --shadow-lift: var(--lift);
+  --shadow-gloss-edge: var(--gloss-edge);
+}
+
+/* next/font self-hosts the faces; point the design tokens at them (tokens.css names the families literally). */
+:root {
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --font-text: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+html, body { background: var(--canvas); color: var(--ink); }
+body { margin: 0; min-height: 100dvh; font-family: var(--font-text); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+a { color: inherit; }
+
+/* Inputs and links get the same focus treatment as the design system's controls. */
+.cb-link { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+.cb-link:hover { border-color: var(--ink); }
+
+/* Receipt prints black on white (the one place the page inverts). */
+@media print {
+  html, body { background: #fff; color: #000; }
+  .cb-grid { background: none !important; }
+  .cb-top, .no-print { display: none !important; }
+}
+
+/* ResultCard: counts land with a 40ms stagger (no number counts up). */
+@keyframes cb-land { from { opacity: 0; transform: translateY(4px); } }
+.cb-land { animation: cb-land 300ms cubic-bezier(.2,.8,.2,1) both; }
+
+dialog::backdrop { background: var(--canvas); opacity: .72; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* StepTracker: states differ by icon and colour only. */
+  .cb-step { transform: none !important; filter: none !important; }
+  .cb-land { animation: none; }
+}
