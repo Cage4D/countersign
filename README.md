@@ -9,7 +9,7 @@ A customer writes a small book of dated **tUSD8** cheques to a business in one s
 Changing that address needs the business's post-quantum key, takes effect only after a delay, and triggers notices. A stolen everyday wallet key can't redirect a single cheque.
 
 - **API:** https://chequebook-api.vercel.app/v1 (docs: `/v1/docs`)
-- **Frontend:** built in a separate session (link to be added)
+- **Frontend:** https://chequebook-web.vercel.app (split-screen demo at [`/demo`](https://chequebook-web.vercel.app/demo), runbook in [docs/DEMO.md](docs/DEMO.md))
 - **Builder:** Cage4D, Aevum Builder Challenge #1 (QDay / DoraHacks)
 
 ## Why post-quantum matters here
@@ -50,8 +50,9 @@ contracts/          Foundry (shanghai): ChequeRegistry, MLDSA65VerifierAdapter, 
 packages/shared/    @chequebook/shared: typed data, PQ digests, ML-DSA helpers, ABIs, Zod (used by the frontend too)
 packages/jobs/      Prisma, advisory-lock relayer, indexer, relay/txtrack/webhook ticks
 apps/api/           NestJS API on Vercel (one function) + tick routes + Northwind demo site
+apps/web/           Next.js frontend: payer pages, merchant console with the ML-DSA-65 key card worker, drill, /demo
 scripts/            spikes, vectors, verify, seed, demo flow, drill, proof, cron-job.org setup, make dev
-docs/               specs, phase reports, architecture, security, workflows, webhooks, API, deploy, PROOF
+docs/               specs, phase reports, architecture, security, workflows, webhooks, API, deploy, PROOF, DEMO runbook, design system
 ```
 
 ## Run it
@@ -61,6 +62,9 @@ make test            # contracts: unit + fuzz + invariant (real ML-DSA-65 byteco
 make test-fork       # contracts against real tUSD8 + verifier on an Aevum fork
 make test-backend    # jobs + API on an Aevum fork with a throwaway Postgres DB
 make dev             # local API + ticker, no Docker
+pnpm --filter @chequebook/web dev        # frontend on :3000, proxied to the deployed API
+pnpm --filter @chequebook/web test       # frontend unit tests (Vitest)
+pnpm --filter @chequebook/web e2e        # Playwright against the dev server; E2E_LIVE=1 adds the live payer flow and drill
 ```
 
 MIT licensed. Third-party credits are in [NOTICE](NOTICE).

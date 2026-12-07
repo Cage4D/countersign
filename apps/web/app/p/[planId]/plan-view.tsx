@@ -19,8 +19,8 @@ import { useChequeWriter } from "@/lib/write-cheques.ts";
 type OnWritten = (bookId: string, lowBalance: boolean) => void;
 
 /** `onWritten` replaces the redirect to /book/[id] (the /demo split screen keeps the payer in place). */
-export function PlanView({ planId, onWritten }: { planId: string; onWritten?: OnWritten }) {
-  const plan = usePlan(planId);
+export function PlanView({ planId, onWritten, initial }: { planId: string; onWritten?: OnWritten; initial?: PlanResponse }) {
+  const plan = usePlan(planId, initial);
   const config = useApiConfig();
   const now = useNow(1000);
 
@@ -33,13 +33,14 @@ export function PlanView({ planId, onWritten }: { planId: string; onWritten?: On
   const p = plan.data;
   return (
     <Shell>
-      <RouteChangeNotice merchant={p.merchant} now={now} />
+      {/* Times are local: render them only after mount so server (UTC) and browser HTML match. */}
+      {now > 0 && <RouteChangeNotice merchant={p.merchant} now={now} />}
       <section className="bg-canvas flex flex-col gap-6 py-2">
         <MerchantHeader merchant={p.merchant} routeDelaySec={config.data?.routeDelay} kicker={`PLAN ${p.id} · ${p.name.toUpperCase()}`} />
         {!p.active && <ErrorCallout message="This plan isn't available." />}
       </section>
       <PlanSummary plan={p} />
-      {p.active && <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} onWritten={onWritten} />}
+      {p.active && (now > 0 ? <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} onWritten={onWritten} /> : <p className="cb-muted flex items-center gap-2"><Spinner />Preparing your cheques…</p>)}
     </Shell>
   );
 }
@@ -106,7 +107,7 @@ function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; n
           </DustMaterialize>
         )}
         {n > 1 && (
-          <div className="flex flex-wrap gap-2" aria-label={`${signedCount} of ${n} signed`}>
+          <div role="group" className="flex flex-wrap gap-2" aria-label={`${signedCount} of ${n} signed`}>
             {cheques.map(c => (
               <ChequeCard key={c.i} cheque={c} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
                 variant="mini" state={sigs[c.i] ? "signed" : "ghost"} decorative />

@@ -27,8 +27,8 @@ export function useDemoMode(): boolean {
   return useApiConfig().data?.demoMode === true;
 }
 
-export function usePlan(planId: string) {
-  return useQuery({ queryKey: qk.plan(planId), queryFn: () => api<PlanResponse>(`/plans/${encodeURIComponent(planId)}`), refetchInterval: 15_000 });
+export function usePlan(planId: string, initialData?: PlanResponse) {
+  return useQuery({ queryKey: qk.plan(planId), queryFn: () => api<PlanResponse>(`/plans/${encodeURIComponent(planId)}`), refetchInterval: 15_000, initialData });
 }
 
 /** Polled every 4 s while anything is still moving, otherwise every 30 s (spec §5.2). */

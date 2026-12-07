@@ -41,7 +41,7 @@ function AttackRow({ r }: { r: DrillAttackResult }) {
         <div className="cb-attack__name">{name}</div>
         <div className="cb-attack__meta">
           {mined}
-          {r.gasUsed && <> · {gasDisplay(r.gasUsed)}<span className="cb-sr"> (the verifier really ran)</span></>}
+          {r.gasUsed && <> · {gasDisplay(r.gasUsed)}{r.revertError === "BadPQSignature" && <span className="cb-sr"> (the verifier really ran)</span>}</>}
           {r.replayOf && <> · replay of <a href={r.replayOfUrl}>{r.replayOf.slice(0, 6)}…{r.replayOf.slice(-4)}</a></>}
         </div>
       </div>

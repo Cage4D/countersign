@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   timeout: 120_000,
-  use: { baseURL: process.env.BASE_URL ?? "http://localhost:3000", browserName: "chromium" },
+  // A browser timezone unlike any server's, so server/client date mismatches fail the hydration checks.
+  use: { baseURL: process.env.BASE_URL ?? "http://localhost:3000", browserName: "chromium", timezoneId: "Pacific/Chatham" },
   reporter: "list",
 });
