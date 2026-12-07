@@ -1,15 +1,18 @@
 "use client";
 import { useEffect } from "react";
 
-/** Hero stage only: cheques and key cards on working pages are data and hold still. */
+/** Hero stage: light, tilt and spotlight. Cheques and key cards elsewhere are data and hold still, except: */
 const STAGE = ".cb-sets-stage";
+/** a stage marked .cb-tilt-stage (the merchant key card), whose card tilts but gets no light or spotlight. */
+const TILT_STAGES = [STAGE, ".cb-tilt-stage"];
 const LIT = `${STAGE} .cb-cheque.cb-gloss, ${STAGE} .cb-key.cb-gloss`;
 /** Big cards tilt toward the pointer (minis don't). */
-const TILT = `${STAGE} .cb-cheque:not(.cb-cheque--mini), ${STAGE} .cb-key`;
+const TILT = TILT_STAGES.map(s => `${s} .cb-cheque:not(.cb-cheque--mini), ${s} .cb-key`).join(", ");
 const MAX_TILT = 7; // degrees
 
 /**
- * The home hero's quiet motion, wired once for every page (FE-5) but active only on the hero stage:
+ * The home hero's quiet motion, wired once for every page (FE-5) but active only on the hero stage (and the tilt on
+ * .cb-tilt-stage):
  * - Hover light: on a fine pointer, glossy cheques and key cards lean their highlight toward
  *   the pointer (--hl, -1…1, which shifts the gradient stops by at most 8%). rAF-throttled.
  * - Tilt: big cheques and key cards turn up to 7° toward the pointer in 3D (--rx/--ry), easing back on leave.

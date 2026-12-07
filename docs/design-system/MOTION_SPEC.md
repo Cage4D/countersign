@@ -21,7 +21,7 @@ By frequency:
 - Occasional (dialogs, tooltips, errors): fade plus a little scale, 150–200ms in, 100ms out.
 - Rare (first signature, first visit home): the two signature moments below.
 
-Never animate: focus rings; data being read (amounts, addresses, tables, countdown digits); tab panel content; label swaps; native controls; number count-ups; bounce or shake; scroll-triggered section fades (the home tiles' wave is the one scroll entrance); the tilt, hover light and spotlight anywhere but the home hero stage.
+Never animate: focus rings; data being read (amounts, addresses, tables, countdown digits); tab panel content; label swaps; native controls; number count-ups; bounce or shake; scroll-triggered section fades (the home tiles' wave is the one scroll entrance); the hover light and spotlight anywhere but the home hero stage; the tilt anywhere but the home hero stage and the merchant key card stage (`.cb-tilt-stage`).
 
 Enter and exit:
 - Dialogs: centred. In: scale .96→1 + opacity, backdrop fades with it, `--dur-dialog`. Out: scale .98 + opacity, `--dur-exit`. Reduced motion: opacity only.
@@ -42,6 +42,8 @@ Supporting moments:
 - Primary (metallic) button: the chrome face holds still; a mouse hover sends one highlight sweep across it (`--dur-sheen`, `--ease-out`). No loop, no sweep back on leave.
 - StatusChip swap: on a status change (never on first render) the old icon fades out while the new one fades in from scale .9, `--dur-swap` (180ms) `--ease-out`, landing with the row's flash. Reduced motion: opacity only. CASHED gets no confetti and no bounce.
 - Segmented switch (key card Create new / Import a file): a black glass pill lit only by its rim (a fresnel edge) slides under the chosen side, `--dur-move` `--ease-out`, with a short motion blur (peak 1.5px early, gone by half-way) on a pointer change. Keyboard changes and reduced motion: it moves instantly. First render: no motion.
+- Merchant section nav (Overview / Plans / Payout / Webhooks / Settings): the same pill, fitted to each link's width (`.cb-seg--fit`). A pointer click slides it (position and width, `--dur-move` `--ease-out`, same blur) from the old link to the new one across the route change. This is a tens-a-day surface, so it breaks the "no position change at that frequency" rule on purpose: the slide is what tells you where you went, and it stays at 300ms. Keyboard, reduced motion, first load and resizes: instant.
+- Merchant key card: tilts toward the pointer like the hero cards (hover devices only), with no hover light or spotlight.
 - StepTracker: state change re-flows the pills over `--dur-move` with `--ease-in-out`, no overshoot.
 - ResultCard: the three counts land over `--dur-move` `--ease-out`, delays 0/50/80ms.
 - Caret: a 2px seal-blue blink at 1s steps(1) on live labels only.

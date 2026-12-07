@@ -9,7 +9,7 @@ import type { KeyCardInfo } from "@/lib/keycard/types.ts";
 import { MIN_PASSPHRASE } from "@/lib/keycard/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { mk } from "@/lib/merchant.tsx";
-import { motionMs } from "@/lib/motion-tokens.ts";
+import { pillBlur } from "@/lib/motion-tokens.ts";
 
 const CARD_ERRORS: Record<string, string> = {
   WRONG_PASSPHRASE: "That passphrase doesn't open this key card.",
@@ -160,15 +160,6 @@ function SourceSwitch({ mode, onChange }: { mode: "create" | "import"; onChange:
   const [ready, setReady] = useState(false);
   const [instant, setInstant] = useState(false);
   const pill = useRef<HTMLSpanElement>(null);
-  /**
-   * A pointer change: a brief motion blur that follows the pill's speed. The slide is ease-out, so it's fastest at the
-   * start: the blur peaks early and is gone by the time the pill is ~95% of the way there.
-   */
-  const blur = () => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    pill.current?.animate?.([{ filter: "blur(0px)" }, { filter: "blur(1.5px)", offset: 0.12 }, { filter: "blur(0px)", offset: 0.5 }, { filter: "blur(0px)" }],
-      { duration: motionMs("--dur-move", 300), easing: "linear" });
-  };
   useEffect(() => { const r = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(r); }, []);
   useEffect(() => {
     if (!instant) return;
@@ -190,7 +181,7 @@ function SourceSwitch({ mode, onChange }: { mode: "create" | "import"; onChange:
       {SOURCES.map((o, i) => (
         <button key={o.mode} ref={el => { refs.current[i] = el; }} type="button" role="radio" className="cb-seg__opt"
           aria-checked={mode === o.mode} tabIndex={mode === o.mode ? 0 : -1}
-          onClick={e => { if (mode !== o.mode) { if (e.detail === 0) setInstant(true); else blur(); } onChange(o.mode, true); }} onKeyDown={e => onKey(e, i)}>
+          onClick={e => { if (mode !== o.mode) { if (e.detail === 0) setInstant(true); else pillBlur(pill.current); } onChange(o.mode, true); }} onKeyDown={e => onKey(e, i)}>
           {o.label}
         </button>
       ))}

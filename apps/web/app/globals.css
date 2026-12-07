@@ -270,8 +270,8 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
     background: linear-gradient(100deg, var(--gloss-hi) calc(var(--hl) * 8%), var(--gloss-mid) calc(55% + var(--hl) * 8%), var(--gloss-lo) 100%);
     transition: --hl var(--dur-move) var(--ease-out);
   }
-  /* 3D tilt on the hero's big cards (set by <QuietMotion>). */
-  .cb-sets-stage .cb-cheque:not(.cb-cheque--mini), .cb-sets-stage .cb-key {
+  /* 3D tilt on the hero's big cards, and on a .cb-tilt-stage card (the merchant key card). Set by <QuietMotion>. */
+  .cb-sets-stage .cb-cheque:not(.cb-cheque--mini), .cb-sets-stage .cb-key, .cb-tilt-stage .cb-key {
     transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
     transition: --hl var(--dur-move) var(--ease-out), --rx 400ms var(--ease-out), --ry 400ms var(--ease-out);
     will-change: transform;
@@ -343,17 +343,26 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
     0 1px 2px #000000e6, 0 0 0 1px #000000;
 }
 .cb-seg[data-pos="1"] .cb-seg__pill { transform: translateX(calc(100% + 2px)); }
+/*
+ * Fitted variant (merchant console section nav): items keep their own widths, so the pill measures the current one
+ * (--seg-x/--seg-w, set by SectionNav) and moves and resizes. Width is animated on purpose: the pill is absolutely
+ * positioned decoration, so it reflows nothing else, and scaling it would stretch its rim.
+ */
+.cb-seg--fit { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.cb-seg--fit .cb-seg__pill { width: var(--seg-w, 0px); transform: translateX(var(--seg-x, 0px)); left: 0; }
 .cb-seg__opt {
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
   position: relative; z-index: 1;
   height: calc(var(--control-h-s) - 8px); padding: 0 16px; border: 0; border-radius: var(--radius-pill);
   background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
   transition: color var(--dur-hover) ease;
 }
-.cb-seg__opt[aria-checked="true"] { color: var(--ink); cursor: default; }
-@media (hover: hover) and (pointer: fine) { .cb-seg__opt[aria-checked="false"]:hover { color: var(--ink); } }
+.cb-seg__opt:is([aria-checked="true"], [aria-current="page"]) { color: var(--ink); cursor: default; }
+@media (hover: hover) and (pointer: fine) { .cb-seg__opt:not([aria-checked="true"], [aria-current="page"]):hover { color: var(--ink); } }
 .cb-seg__opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @media (prefers-reduced-motion: no-preference) {
   .cb-seg[data-ready]:not([data-instant]) .cb-seg__pill { transition: transform var(--dur-move) var(--ease-out); }
+  .cb-seg--fit[data-ready]:not([data-instant]) .cb-seg__pill { transition: transform var(--dur-move) var(--ease-out), width var(--dur-move) var(--ease-out); }
 }
 
 /* A checkbox that can't be ticked yet looks it (key card: "I saved my key card" before the download). */

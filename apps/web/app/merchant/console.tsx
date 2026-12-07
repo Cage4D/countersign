@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useAccount } from "wagmi";
 import { Button, ErrorCallout, KeyCard } from "@/components/index.ts";
 import { Stage } from "@/components/Stage.tsx";
 import { Spinner } from "@/components/icons.tsx";
 import { WalletPrompt } from "@/components/WalletPrompt.tsx";
 import { describeError } from "@/lib/errors.ts";
+import { pillBlur } from "@/lib/motion-tokens.ts";
 import { keycard } from "@/lib/keycard/client.ts";
 import { useMe, type Me } from "@/lib/merchant.tsx";
 import { SAMPLE_PQ_HASH } from "@/lib/samples.ts";
@@ -22,6 +23,77 @@ const TABS: { id: Section; href: string; label: string }[] = [
   { id: "webhooks", href: "/merchant/webhooks", label: "Webhooks" },
   { id: "settings", href: "/merchant/settings", label: "Settings" },
 ];
+
+/**
+ * Where the nav's pill was when a tab was clicked. Each section is its own route, so the nav remounts on the next page:
+ * it reads this to slide from the old tab to the new one. Module scope survives client navigation; it's only used
+ * within a few seconds of a pointer click, so arriving from elsewhere (or by keyboard) just shows the pill in place.
+ */
+let handoff: { x: number; w: number; at: number } | null = null;
+
+/**
+ * The section tabs as the segmented pill (globals.css .cb-seg--fit): the dark rim-lit pill sits under the current
+ * section and slides to the next one on a click, resizing to fit it, with the same blur as the key card switch.
+ * Keyboard (Enter on a focused tab) and reduced motion: no slide. First visit: no motion.
+ */
+function SectionNav({ section }: { section: Section }) {
+  const track = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const t = track.current, p = pill.current;
+    if (!t || !p) return;
+    const set = (r: { x: number; w: number }) => { p.style.setProperty("--seg-x", `${r.x}px`); p.style.setProperty("--seg-w", `${r.w}px`); };
+    const current = () => {
+      const a = t.querySelector<HTMLElement>('[aria-current="page"]');
+      return a ? { x: a.offsetLeft, w: a.offsetWidth } : null;
+    };
+    const to = current();
+    if (!to) return;
+    const from = handoff && performance.now() - handoff.at < 3000 ? handoff : null;
+    handoff = null;
+    if (from && (from.x !== to.x || from.w !== to.w) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Start where the last page's pill was, commit that, then arm the transition and move.
+      delete t.dataset.ready;
+      set(from);
+      void p.offsetWidth;
+      t.dataset.ready = "";
+      set(to);
+      pillBlur(p);
+    } else {
+      set(to);
+    }
+    let r = requestAnimationFrame(() => { t.dataset.ready = ""; });
+    // Fonts settling or the window resizing: follow the tab without animating.
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) { first = false; return; }
+      const now = current();
+      if (!now) return;
+      t.dataset.instant = "";
+      set(now);
+      cancelAnimationFrame(r);
+      r = requestAnimationFrame(() => { delete t.dataset.instant; });
+    });
+    ro.observe(t);
+    return () => { ro.disconnect(); cancelAnimationFrame(r); };
+  }, [section]);
+
+  return (
+    <div ref={track} className="cb-seg cb-seg--fit">
+      <span ref={pill} className="cb-seg__pill" aria-hidden="true" />
+      {TABS.map(tab => (
+        <Link key={tab.id} href={tab.href} aria-current={tab.id === section ? "page" : undefined} className="cb-seg__opt"
+          onClick={e => {
+            const p = pill.current;
+            if (tab.id === section || e.detail === 0 || !p) return; // keyboard (or the current tab): no slide
+            const x = parseFloat(p.style.getPropertyValue("--seg-x")), w = parseFloat(p.style.getPropertyValue("--seg-w"));
+            if (Number.isFinite(x) && Number.isFinite(w)) handoff = { x, w, at: performance.now() };
+          }}>{tab.label}</Link>
+      ))}
+    </div>
+  );
+}
 
 /** Every /merchant page: wallet → SIWE → onboarding or the dashboard section. A 401 anywhere drops back to sign-in. */
 export function MerchantConsole({ section, children }: { section: Section; children: (me: Me) => ReactNode }) {
@@ -49,7 +121,7 @@ function SignedOut({ children }: { children: ReactNode }) {
         {children}
       </div>
       <div className="flex flex-col gap-3">
-        <Stage coord="KEY CARD · ML-DSA-65">
+        <Stage coord="KEY CARD · ML-DSA-65" className="cb-tilt-stage">
           <div style={{ width: "100%", maxWidth: 340 }}>
             <KeyCard pqKeyHash={SAMPLE_PQ_HASH} label="Your business" status="Example · not a real key" />
           </div>
@@ -110,10 +182,7 @@ function Gate({ section, children }: { section: Section; children: (me: Me) => R
   return (
     <>
       <nav aria-label="Dashboard sections" className="flex flex-wrap items-center gap-2" style={{ borderBottom: "1px solid var(--line)", paddingBottom: 12 }}>
-        {TABS.map(t => (
-          <Link key={t.id} href={t.href} aria-current={t.id === section ? "page" : undefined}
-            className={`cb-btn cb-btn--sm ${t.id === section ? "" : "cb-btn--ghost"}`}>{t.label}</Link>
-        ))}
+        <SectionNav section={section} />
         <span style={{ flex: 1 }} />
         <span className="cb-muted" style={{ fontSize: 13 }}>{m.name}</span>
         {out}

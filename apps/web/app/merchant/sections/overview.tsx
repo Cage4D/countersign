@@ -56,7 +56,7 @@ function KeyStage({ me }: { me: Me }) {
   const { card } = useCardFor(me.pqKeyHash);
   return (
     <div className="flex flex-col gap-3">
-      <Stage coord="KEY CARD · ML-DSA-65">
+      <Stage coord="KEY CARD · ML-DSA-65" className="cb-tilt-stage">
         <div style={{ width: "100%", maxWidth: 340 }}>
           <KeyCard pqKeyHash={me.pqKeyHash} label={card?.label ?? me.name} status={card ? "Encrypted · this browser" : "Sealed on-chain · not in this browser"} />
         </div>
