@@ -8,6 +8,7 @@ import { parse } from "../common/http.ts";
 import { RateLimit } from "../common/rate-limit.ts";
 import { clearSessionCookie, issueSession, setSessionCookie } from "../common/auth.ts";
 import { merchantIdOf } from "../services/lookup.ts";
+import { siweDomainAllowed, siweDomainHint } from "../common/siwe-domain.ts";
 
 const NONCE_TTL_MS = 10 * 60_000;
 
@@ -30,8 +31,9 @@ export class AuthController {
     const m = parseSiweMessage(message);
     if (!m.address || !m.nonce || !m.domain) throw new AppError("UNAUTHORIZED", "malformed SIWE message", 401);
     if (m.chainId !== env().CHAIN_ID) throw new AppError("UNAUTHORIZED", `SIWE chainId must be ${env().CHAIN_ID}`, 401);
-    const allowed = new Set([new URL(env().FRONTEND_ORIGIN).host, req.headers.host].filter(Boolean) as string[]);
-    if (!allowed.has(m.domain)) throw new AppError("UNAUTHORIZED", `SIWE domain must be one of ${[...allowed].join(", ")}`, 401);
+    if (!siweDomainAllowed(m.domain, env().FRONTEND_ORIGIN, req.headers.host)) {
+      throw new AppError("UNAUTHORIZED", `SIWE domain must be one of ${siweDomainHint(env().FRONTEND_ORIGIN, req.headers.host)}`, 401);
+    }
     // single-use, fresh nonce
     const used = await db().authNonce.deleteMany({ where: { nonce: m.nonce, createdAt: { gt: new Date(Date.now() - NONCE_TTL_MS) } } });
     if (!used.count) throw new AppError("UNAUTHORIZED", "unknown or expired nonce", 401);
