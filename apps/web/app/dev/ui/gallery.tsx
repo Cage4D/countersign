@@ -3,7 +3,7 @@
  * Every component in every state, mirroring docs/design-system/gallery.html. Sample data only: these are
  * fixtures (fake hashes, a throwaway payer), never shown outside /dev/ui.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { chequeBook, CHEQUE_STATUSES, type ChequeView, type DemoMerchantStatus, type DrillResponse, type ReceiptResponse } from "@chequebook/shared";
 import {
   AddressChip, Button, ChequeCard, ChequeRow, Countdown, DomainBadge, DrillPanel, DustMaterialize, ErrorCallout, KeyCard,
@@ -31,7 +31,14 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
 const Row = ({ children, gap = 12 }: { children: ReactNode; gap?: number }) =>
   <div style={{ display: "flex", gap, flexWrap: "wrap", alignItems: "center" }}>{children}</div>;
 
+/** Sample data is built from the current time, so render it after mount only (no server/client mismatch). */
 export function Gallery() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted ? <GalleryInner /> : null;
+}
+
+function GalleryInner() {
   const start = useMemo(() => BigInt(Math.floor(Date.now() / 1000) + 30), []);
   const book = useMemo(() => chequeBook(1n, { amount: 500_000n, interval: 120n, count: 3, cashWindow: 300n }, PAYER, start), [start]);
   const now = Date.now();

@@ -16,7 +16,10 @@ import { useNow } from "@/lib/use-now.ts";
 import { useWallet } from "@/lib/wallet.ts";
 import { useChequeWriter } from "@/lib/write-cheques.ts";
 
-export function PlanView({ planId }: { planId: string }) {
+type OnWritten = (bookId: string, lowBalance: boolean) => void;
+
+/** `onWritten` replaces the redirect to /book/[id] (the /demo split screen keeps the payer in place). */
+export function PlanView({ planId, onWritten }: { planId: string; onWritten?: OnWritten }) {
   const plan = usePlan(planId);
   const config = useApiConfig();
   const now = useNow(1000);
@@ -36,7 +39,7 @@ export function PlanView({ planId }: { planId: string }) {
         {!p.active && <ErrorCallout message="This plan isn't available." />}
       </section>
       <PlanSummary plan={p} />
-      {p.active && <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} />}
+      {p.active && <Writer plan={p} now={now} demoMode={config.data?.demoMode === true} onWritten={onWritten} />}
     </Shell>
   );
 }
@@ -60,13 +63,13 @@ function PlanSummary({ plan }: { plan: PlanResponse }) {
   );
 }
 
-function Writer({ plan, now, demoMode }: { plan: PlanResponse; now: number; demoMode: boolean }) {
+function Writer({ plan, now, demoMode, onWritten }: { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten }) {
   const w = useWallet();
   // A different payer means different nonces: start the book again for each address.
-  return <WriterInner key={w.address ?? "none"} plan={plan} now={now} demoMode={demoMode} />;
+  return <WriterInner key={w.address ?? "none"} plan={plan} now={now} demoMode={demoMode} onWritten={onWritten} />;
 }
 
-function WriterInner({ plan, now, demoMode }: { plan: PlanResponse; now: number; demoMode: boolean }) {
+function WriterInner({ plan, now, demoMode, onWritten }: { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten }) {
   const router = useRouter();
   const w = useWallet();
   const writer = useChequeWriter(plan, w.address, plan.startTimeSuggestion);
@@ -76,9 +79,10 @@ function WriterInner({ plan, now, demoMode }: { plan: PlanResponse; now: number;
   useEffect(() => {
     if (phase === "done" && writer.created) {
       const low = writer.created.warnings?.includes("LOW_BALANCE");
-      router.push(`/book/${writer.created.id}${low ? "?warn=low" : ""}`);
+      if (onWritten) onWritten(writer.created.id, !!low);
+      else router.push(`/book/${writer.created.id}${low ? "?warn=low" : ""}`);
     }
-  }, [phase, writer.created, router]);
+  }, [phase, writer.created, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = phase === "idle" ? 0 : Math.min(current, n - 1);
   const card = cheques[shown];

@@ -25,7 +25,7 @@ export function MerchantConsole({ section, children }: { section: Section; child
   return (
     <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6 px-4 py-10">
       <header className="bg-canvas flex flex-col gap-1">
-        <span className="t-coord">MERCHANT CONSOLE</span>
+        <span className="cb-coord">MERCHANT CONSOLE</span>
         <h1 className="cb-display-l" style={{ margin: 0 }}>Merchant console</h1>
       </header>
       <WalletPrompt why="Connect the wallet that administers your merchant account.">

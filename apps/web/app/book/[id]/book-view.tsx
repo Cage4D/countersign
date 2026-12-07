@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CANCELLABLE_STATUSES, type ChequeView, type ChequebookView } from "@chequebook/shared";
 import { AddressChip, Button, ButtonLink, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
 import { MerchantHeader } from "@/components/MerchantHeader.tsx";
@@ -13,9 +13,11 @@ import { useApiConfig, useBook, useMerchantPublic, useReceiptHref } from "@/lib/
 import { useNow } from "@/lib/use-now.ts";
 import { useWallet } from "@/lib/wallet.ts";
 
-export function BookView({ id, lowBalance }: { id: string; lowBalance: boolean }) {
+/** `onData` lets the /demo split screen follow the book (steps, result card). */
+export function BookView({ id, lowBalance, onData }: { id: string; lowBalance: boolean; onData?: (b: ChequebookView) => void }) {
   const book = useBook(id);
   const now = useNow(1000);
+  useEffect(() => { if (book.data) onData?.(book.data); }, [book.data]); // eslint-disable-line react-hooks/exhaustive-deps
   if (book.isPending) return <Shell><p className="cb-muted flex items-center gap-2"><Spinner />Loading your cheque book…</p></Shell>;
   if (book.error || !book.data) {
     return <Shell><ErrorCallout error={book.error} message={isApiError(book.error, "NOT_FOUND") ? "We couldn't find this cheque book." : undefined}

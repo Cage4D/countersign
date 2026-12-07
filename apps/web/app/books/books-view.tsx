@@ -13,8 +13,8 @@ export function BooksView() {
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-10">
       <header className="bg-canvas flex flex-col gap-2">
-        <span className="t-coord">PAYER</span>
-        <h1 className="t-title" style={{ margin: 0 }}>Your cheque books</h1>
+        <span className="cb-coord">PAYER</span>
+        <h1 className="cb-display-l" style={{ margin: 0 }}>Your cheque books</h1>
       </header>
       <WalletPrompt why="Connect the wallet that wrote your cheques to see them.">
         {w.address && <List payer={w.address} />}
