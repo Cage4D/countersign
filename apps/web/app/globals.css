@@ -290,3 +290,8 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
   .cb-net:not(.cb-net--wrong) .cb-net__dot { animation: cb-dot-breathe 2.4s ease-in-out infinite; }
   .cb-net:not(.cb-net--wrong) .cb-net__dot.is-pulse { animation: cb-dot-pulse 1.5s ease-out, cb-dot-breathe 2.4s ease-in-out infinite; }
 }
+
+/* Shown-by-time chip states (StatusChip's shownStatus): due reads as pending, a passed window as closed. */
+.cb-chip[data-status=DUE] .cb-icon { color: var(--status-pending); }
+.cb-chip[data-status=LAPSED] .cb-icon { color: var(--status-closed); }
+.cb-chip[data-status=LAPSED] { color: var(--gloss-ink-2); }

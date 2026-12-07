@@ -41,6 +41,7 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
   const remaining = book.cheques.filter(c => CANCELLABLE_STATUSES.includes(c.status));
   const isPayer = !!w.address && w.address.toLowerCase() === book.payer.toLowerCase();
   const next = book.cheques.find(c => c.status === "UPCOMING" && toDate(c.dueAt).getTime() > now);
+  const dueNow = book.cheques.find(c => (c.status === "UPCOMING" || c.status === "CASHING") && now && toDate(c.dueAt).getTime() <= now && toDate(c.expiresAt).getTime() > now);
   const first = book.cheques[0];
 
   const guard = (): boolean => {
@@ -78,7 +79,8 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
           <div className="flex flex-col gap-2">
             <span className="cb-coord">PROGRESS</span>
             <span className="cb-display-l">{cashed} of {n} cashed</span>
-            {next ? <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />
+            {dueNow ? <span className="cb-muted" role="status">Cheque {dueNow.i + 1} is due{dueNow.status === "CASHING" ? " and being cashed" : ". Cashing usually takes about a minute"}.</span>
+              : next ? <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />
               : <span className="cb-muted">{remaining.length ? "Nothing due right now." : "No cheques left to cash."}</span>}
           </div>
         </div>

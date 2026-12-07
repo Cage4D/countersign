@@ -6,7 +6,7 @@ import { shortDateTime, timeHM, toDate } from "@/lib/format.ts";
 import { Button, ButtonLink } from "./Button.tsx";
 import { ChequeCard } from "./ChequeCard.tsx";
 import { Countdown } from "./Countdown.tsx";
-import { StatusChip } from "./StatusChip.tsx";
+import { StatusChip, shownStatus, type ShownStatus } from "./StatusChip.tsx";
 import { TxLink } from "./TxLink.tsx";
 
 type Props = {
@@ -22,8 +22,10 @@ type Props = {
   now?: number;
 };
 
-function Detail({ c }: { c: ChequeView }) {
-  switch (c.status) {
+function Detail({ c, shown }: { c: ChequeView; shown: ShownStatus }) {
+  switch (shown) {
+    case "DUE": return <>Due since {timeHM(c.dueAt)}. Cashing usually takes about a minute</>;
+    case "LAPSED": return <>Its cash window closed at {timeHM(c.expiresAt)} without it being cashed</>;
     case "UPCOMING": return <>Can be cashed from {shortDateTime(c.dueAt)}</>;
     case "CASHING": return <>Transaction sent</>;
     case "CASHED": return c.cashTx ? <TxLink hash={c.cashTx} href={c.cashTxUrl} /> : <>Cashed</>;
@@ -45,6 +47,7 @@ function Detail({ c }: { c: ChequeView }) {
 export function ChequeRow({ cheque: c, count, payee, receiptHref, onCancel, cancelBusy, now = Date.now() }: Props) {
   const due = toDate(c.dueAt).getTime();
   const soon = due > now && due - now < 3_600_000;
+  const shown = shownStatus(c, now);
   const cancellable = CANCELLABLE_STATUSES.includes(c.status) && onCancel;
   // A status change gets one soft 600ms highlight (the chip itself cross-fades).
   const prev = useRef(c.status);
@@ -65,10 +68,10 @@ export function ChequeRow({ cheque: c, count, payee, receiptHref, onCancel, canc
           <span className="cb-row__amt">{c.amountDisplay} tUSD8</span>
           <span className="cb-row__when">{soon ? <>in <Countdown target={c.dueAt} /></> : shortDateTime(c.dueAt)}</span>
         </div>
-        <span className="cb-row__detail"><Detail c={c} /></span>
+        <span className="cb-row__detail"><Detail c={c} shown={shown} /></span>
       </div>
       <div className="cb-row__end">
-        <StatusChip status={c.status} />
+        <StatusChip status={shown} />
         {c.status === "CASHED" && receiptHref && <ButtonLink href={receiptHref} size="sm" variant="ghost">Receipt</ButtonLink>}
         {cancellable && <Button size="sm" onClick={onCancel} busy={cancelBusy}>{cancelBusy ? "Signing…" : "Cancel"}</Button>}
       </div>

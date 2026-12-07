@@ -14,7 +14,7 @@ export { NoticeBanner } from "./NoticeBanner.tsx";
 export { ReceiptCard } from "./ReceiptCard.tsx";
 export { ResultCard } from "./ResultCard.tsx";
 export { SealBadge } from "./SealBadge.tsx";
-export { StatusChip, statusLabel } from "./StatusChip.tsx";
+export { StatusChip, shownStatus, statusLabel, type ShownStatus } from "./StatusChip.tsx";
 export { StepTracker, JUDGE_PATH, type Step } from "./StepTracker.tsx";
 export { TopBar, TopBarView, type NetworkState } from "./TopBar.tsx";
 export { TxLink } from "./TxLink.tsx";
