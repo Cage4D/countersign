@@ -65,11 +65,14 @@ function Item({ b }: { b: ChequebookView }) {
   const n = b.cheques.length;
   const cashed = b.cheques.filter(c => c.status === "CASHED").length;
   const next = b.cheques.find(c => c.status !== "CASHED" && c.status !== "CANCELLED" && c.status !== "EXPIRED");
-  const first = b.cheques[0];
+  // The mini shows where the book is: its next live cheque, or its last one once every cheque has finished.
+  const shown = next ?? b.cheques[n - 1];
+  const done = !next && n > 0;
   return (
     <li>
       <Link href={`/book/${b.id}`} className="cb-row" style={{ textDecoration: "none", color: "inherit" }}>
-        {first && <ChequeCard cheque={first} count={n} payee={b.merchant.name} amountDisplay={first.amountDisplay} variant="mini" decorative />}
+        {shown && <ChequeCard cheque={shown} count={n} payee={b.merchant.name} amountDisplay={shown.amountDisplay} variant="mini" decorative
+          state={shown.status === "CANCELLED" || shown.status === "EXPIRED" ? "void" : "signed"} />}
         <div className="cb-row__main">
           <div className="cb-row__top">
             <span className="cb-row__amt">{b.merchant.name}</span>
@@ -77,7 +80,9 @@ function Item({ b }: { b: ChequebookView }) {
           </div>
           <span className="cb-row__detail">{b.plan.name} · {planSummary(b.plan)} · written {shortDateTime(b.createdAt)}</span>
         </div>
-        <div className="cb-row__end">{next && <StatusChip status={next.status} />}</div>
+        <div className="cb-row__end">
+          {next ? <StatusChip status={next.status} /> : done && cashed === n ? <StatusChip status="CASHED" label="All cashed" /> : null}
+        </div>
       </Link>
     </li>
   );
