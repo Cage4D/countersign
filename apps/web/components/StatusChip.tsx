@@ -1,6 +1,5 @@
-import { IconCircleCheck, IconCircleX, IconClock, IconClockPlay, IconHourglassEmpty, IconRotateClockwise, type Icon as TablerIcon } from "@tabler/icons-react";
 import type { ChequeStatus } from "@chequebook/shared";
-import { Icon, Spinner } from "./icons.tsx";
+import { StatusChipIcon } from "./StatusChipIcon.tsx";
 
 /**
  * What a cheque row shows. The API's status only moves when the cashier tick runs, so an UPCOMING cheque whose
@@ -15,26 +14,27 @@ export function shownStatus(c: { status: ChequeStatus; dueAt: string | number | 
   return "UPCOMING";
 }
 
-const MAP: Record<ShownStatus, { icon: TablerIcon | "spin"; label: string }> = {
-  UPCOMING: { icon: IconClock, label: "Upcoming" },
-  DUE: { icon: IconClockPlay, label: "Due now" },
-  LAPSED: { icon: IconHourglassEmpty, label: "Window passed" },
-  CASHING: { icon: "spin", label: "Cashing…" },
-  CASHED: { icon: IconCircleCheck, label: "Cashed" },
-  BOUNCED: { icon: IconRotateClockwise, label: "Bounced, retrying" },
-  CANCEL_REQUESTED: { icon: "spin", label: "Cancelling…" },
-  CANCELLED: { icon: IconCircleX, label: "Cancelled" },
-  EXPIRED: { icon: IconHourglassEmpty, label: "Expired" },
+/** Labels; the icons live with the cross-fade in StatusChipIcon. */
+const MAP: Record<ShownStatus, { label: string }> = {
+  UPCOMING: { label: "Upcoming" },
+  DUE: { label: "Due now" },
+  LAPSED: { label: "Window passed" },
+  CASHING: { label: "Cashing…" },
+  CASHED: { label: "Cashed" },
+  BOUNCED: { label: "Bounced, retrying" },
+  CANCEL_REQUESTED: { label: "Cancelling…" },
+  CANCELLED: { label: "Cancelled" },
+  EXPIRED: { label: "Expired" },
 };
 
 export const statusLabel = (s: ShownStatus) => MAP[s].label;
 
-/** Glossy status pill. Colour sits on the icon only; `label` overrides the copy (receipts: "Cheque cashed"). */
+/** Glossy status pill. Colour sits on the icon only (it cross-fades when the status changes); `label` overrides the copy (receipts: "Cheque cashed"). */
 export function StatusChip({ status, label }: { status: ShownStatus; label?: string }) {
   const m = MAP[status];
   return (
     <span className="cb-chip cb-gloss" data-status={status}>
-      {m.icon === "spin" ? <Spinner size={13} /> : <Icon as={m.icon} />}
+      <StatusChipIcon status={status} />
       {label ?? m.label}
     </span>
   );

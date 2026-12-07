@@ -21,7 +21,7 @@ By frequency:
 - Occasional (dialogs, tooltips, errors): fade plus a little scale, 150–200ms in, 100ms out.
 - Rare (first signature, first visit home): the two signature moments below.
 
-Never animate: focus rings; data being read (amounts, addresses, tables, countdown digits); tab panel content; label swaps; native controls; number count-ups; bounce or shake; scroll-triggered section fades; the tilt, hover light and spotlight anywhere but the home hero stage.
+Never animate: focus rings; data being read (amounts, addresses, tables, countdown digits); tab panel content; label swaps; native controls; number count-ups; bounce or shake; scroll-triggered section fades (the home tiles' wave is the one scroll entrance); the tilt, hover light and spotlight anywhere but the home hero stage.
 
 Enter and exit:
 - Dialogs: centred. In: scale .96→1 + opacity, backdrop fades with it, `--dur-dialog`. Out: scale .98 + opacity, `--dur-exit`. Reduced motion: opacity only.
@@ -32,10 +32,15 @@ Page transitions: none. Routes swap instantly.
 
 Signature moments (only these two): DustMaterialize (below) and the SealSets home hero (plays once on first view, then holds still).
 
-- Tokens: `--ease-out` cubic-bezier(.23,1,.32,1); `--ease-in-out` cubic-bezier(.77,0,.175,1) for on-screen moves; `--dur-move` 300ms (the ceiling for UI motion); `--dur-press` 100ms, `--dur-hover` 150ms, `--dur-pop` 150ms, `--dur-exit` 100ms, `--dur-dialog` 200ms, `--dur-sheen` 600ms. Hover and colour changes use plain `ease`.
+Supporting moments:
+- Home "How it works" tiles, the only scroll entrance: the first time the list scrolls in, the four tiles arrive as one wave. Tile 1 rises 12px, the rest 8px, with opacity, over `--dur-enter` `--ease-out`, delays 0 / `--delay-wave-2` / `-3` / `-4` (0/60/100/130ms). Once per page load; never blocks clicks; a list already on screen once layout settles just shows. Reduced motion: none.
+- Home tiles on hover: lift 2px (`--dur-hover` `--ease-out`) and the border goes `--line` to `--line-strong` (`--dur-hover` ease). Pointer devices only; reduced motion keeps the border, drops the lift.
+- After a signature: when the dust sweep lands (`DUST_CONFIG.duration`), the cheque springs once from scale 1.015 to 1 (`--dur-settle`, `--ease-spring-settle`: bounce .15) and its ghost mini in the strip fills in at the same instant (opacity .4 to 1, `--dur-settle` `--ease-out`). It lands on the sweep, not on `onDone` (the last dust fades after the next wallet prompt). Reduced motion: no scale; the mini switches when the signature arrives.
+
+- Tokens: `--ease-out` cubic-bezier(.23,1,.32,1); `--ease-in-out` cubic-bezier(.77,0,.175,1) for on-screen moves; `--dur-move` 300ms (the ceiling for UI motion); `--dur-swap` 180ms; `--dur-enter` 400ms and `--delay-wave-2/3/4` for the one wave; `--dur-settle` 350ms with `--ease-spring-settle`; `--dur-press` 100ms, `--dur-hover` 150ms, `--dur-pop` 150ms, `--dur-exit` 100ms, `--dur-dialog` 200ms, `--dur-sheen` 600ms. Hover and colour changes use plain `ease`.
 - Buttons: scale .97 on a pointer press (`--dur-press`, `--ease-out`). No scale on keyboard presses (`:focus-visible`), when disabled, or under reduced motion. Hover colour `--dur-hover` ease, only on devices that can hover. Focus rings never transition.
 - Primary (metallic) button: the chrome face holds still; a mouse hover sends one highlight sweep across it (`--dur-sheen`, `--ease-out`). No loop, no sweep back on leave.
-- StatusChip swap: icon cross-fade 180ms. CASHED gets no confetti and no bounce.
+- StatusChip swap: on a status change (never on first render) the old icon fades out while the new one fades in from scale .9, `--dur-swap` (180ms) `--ease-out`, landing with the row's flash. Reduced motion: opacity only. CASHED gets no confetti and no bounce.
 - StepTracker: state change re-flows the pills over `--dur-move` with `--ease-in-out`, no overshoot.
 - ResultCard: the three counts land over `--dur-move` `--ease-out`, delays 0/50/80ms.
 - Caret: a 2px seal-blue blink at 1s steps(1) on live labels only.

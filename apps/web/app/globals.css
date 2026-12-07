@@ -217,7 +217,28 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 .cb-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 620px) { .cb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 1400px) { .cb-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.cb-tile { border: 1px solid var(--line); border-radius: var(--radius-cheque); padding: var(--space-6) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.cb-tile { border: 1px solid var(--line); border-radius: var(--radius-cheque); padding: var(--space-6) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); transition: transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover) ease; }
+/* Tile hover: the border brightens and the tile lifts 2px (pointer devices only; reduced motion keeps just the border). */
+@media (hover: hover) and (pointer: fine) {
+  .cb-tile:hover { border-color: var(--line-strong); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cb-tile:hover { transform: translateY(-2px); }
+}
+/*
+ * The site's one scroll entrance: the four tiles arrive as one wave the first time the list scrolls into view
+ * (useWaveEntrance in home-sections.tsx sets data-wave). The first tile leads and rises furthest; the gaps shrink.
+ * "pending" has no transition, so hiding (off screen) is instant; "play" carries the timing; the attribute is removed
+ * when the wave lands so later transitions (hover) start without the delays. Reduced motion: never set.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .cb-tiles[data-wave=pending] > .cb-tile { opacity: 0; transform: translateY(8px); }
+  .cb-tiles[data-wave=pending] > .cb-tile:first-child { transform: translateY(12px); }
+  .cb-tiles[data-wave=play] > .cb-tile { transition: opacity var(--dur-enter) var(--ease-out), transform var(--dur-enter) var(--ease-out); }
+  .cb-tiles[data-wave=play] > .cb-tile:nth-child(2) { transition-delay: var(--delay-wave-2); }
+  .cb-tiles[data-wave=play] > .cb-tile:nth-child(3) { transition-delay: var(--delay-wave-3); }
+  .cb-tiles[data-wave=play] > .cb-tile:nth-child(4) { transition-delay: var(--delay-wave-4); }
+}
 .cb-tile__demo { margin-top: auto; padding-top: var(--space-4); container-type: inline-size; }
 .cb-tile__demo .cb-cheque--mini { width: calc((100% - 2 * var(--space-2)) / 3); max-width: 132px; min-width: 0; }
 .cb-tile__list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
@@ -292,8 +313,8 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 }
 
 /* Shown-by-time chip states (StatusChip's shownStatus): due reads as pending, a passed window as closed. */
-.cb-chip[data-status=DUE] .cb-icon { color: var(--status-pending); }
-.cb-chip[data-status=LAPSED] .cb-icon { color: var(--status-closed); }
+:is(.cb-chip, .cb-chip__out)[data-status=DUE] { --chip-ic: var(--status-pending); }
+:is(.cb-chip, .cb-chip__out)[data-status=LAPSED] { --chip-ic: var(--status-closed); }
 .cb-chip[data-status=LAPSED] { color: var(--gloss-ink-2); }
 
 /* Segmented switch (key card: Create new / Import a file). The selected side is filled; the other is plain text. */

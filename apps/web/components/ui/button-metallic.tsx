@@ -2,7 +2,7 @@
 // beui.dev/components/motion/button
 
 import { forwardRef, useEffect, useRef } from "react";
-import { motionMs, motionToken } from "@/components/ui/button-metallic-utils/ease";
+import { motionMs, motionToken } from "@/lib/motion-tokens.ts";
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "./button-metallic-utils/base";
 

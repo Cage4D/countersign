@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReadContract } from "wagmi";
 import { TUSD8, tusd8Abi, type PlanResponse } from "@chequebook/shared";
 import { AddressChip, Button, ButtonLink, ChequeCard, DustMaterialize, ErrorCallout, TypedLabel } from "@/components/index.ts";
+import { DUST_CONFIG } from "@/components/DustMaterialize.tsx";
 import { MerchantHeader } from "@/components/MerchantHeader.tsx";
 import { RouteChangeNotice } from "@/components/RouteChangeNotice.tsx";
 import { Stage } from "@/components/Stage.tsx";
@@ -14,6 +15,7 @@ import { describeError } from "@/lib/errors.ts";
 import { duration, planSummary, relative, shortDateTime, toDate } from "@/lib/format.ts";
 import { useApiConfig, useBooks, usePlan } from "@/lib/queries.ts";
 import { useNow } from "@/lib/use-now.ts";
+import { motionMs, motionToken } from "@/lib/motion-tokens.ts";
 import { useWallet } from "@/lib/wallet.ts";
 import { useChequeWriter } from "@/lib/write-cheques.ts";
 
@@ -86,6 +88,43 @@ function PlanSummary({ plan }: { plan: PlanResponse }) {
 
 type WriterProps = { plan: PlanResponse; now: number; demoMode: boolean; onWritten?: OnWritten; side: React.ReactNode };
 
+/**
+ * The settle after a signature (MOTION_SPEC): when the dust sweep lands (DUST_CONFIG.duration after the signature),
+ * the cheque springs once from 1.015 to 1 and its ghost mini fills in at the same instant, so the signature and the
+ * strip read as cause and effect. Until then the mini stays a ghost. A cheque that comes up already signed (resuming)
+ * gets neither. Reduced motion: no scale, and the mini switches as soon as the signature arrives.
+ */
+function useSignSettle(shown: number, signed: boolean) {
+  const card = useRef<HTMLDivElement>(null);
+  const minis = useRef<HTMLDivElement>(null);
+  const [inFlight, setInFlight] = useState<number | null>(null);
+  const [landed, setLanded] = useState<{ i: number } | null>(null);
+  const seen = useRef({ i: shown, signed });
+
+  useLayoutEffect(() => {
+    const was = seen.current;
+    seen.current = { i: shown, signed };
+    if (!signed || was.i !== shown || was.signed) return; // only a signature arriving for the cheque on stage
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setInFlight(shown);
+    const t = setTimeout(() => { setInFlight(null); setLanded({ i: shown }); }, DUST_CONFIG.duration);
+    return () => { clearTimeout(t); setInFlight(null); };
+  }, [shown, signed]);
+
+  // After the mini has switched to signed: the spring on the cheque and the fill on the mini start together.
+  useLayoutEffect(() => {
+    if (!landed) return;
+    const dur = motionMs("--dur-settle", 350);
+    const c = card.current?.querySelector<HTMLElement>(".cb-cheque");
+    const m = minis.current?.children[landed.i] as HTMLElement | undefined;
+    const a = c?.animate?.([{ scale: "1.015" }, { scale: "1" }], { duration: dur, easing: motionToken("--ease-spring-settle", "ease-out") });
+    const b = m?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: dur, easing: motionToken("--ease-out", "ease-out") });
+    return () => { a?.cancel(); b?.cancel(); };
+  }, [landed]);
+
+  return { card, minis, inFlight };
+}
+
 function Writer(props: WriterProps) {
   const w = useWallet();
   // A different payer means different nonces: start the book again for each address.
@@ -109,6 +148,7 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
 
   const shown = phase === "idle" ? 0 : Math.min(current, n - 1);
   const card = cheques[shown];
+  const settle = useSignSettle(shown, !!sigs[shown]);
   const busy = phase === "signing" || phase === "signed-one" || phase === "submitting";
   const label =
     phase === "signing" ? `Signing cheque ${current + 1} of ${n}`
@@ -121,7 +161,7 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
   const stage = (
     <Stage coord={`PLAN ${plan.id} · ${n} CHEQUE${n === 1 ? "" : "S"}`}>
       {card && (
-        <div style={{ width: "100%", display: "flex", justifyContent: "center" }}>
+        <div ref={settle.card} style={{ width: "100%", display: "flex", justifyContent: "center" }}>
           <DustMaterialize key={shown} play={!!sigs[shown]}>
             <ChequeCard cheque={card} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
               state={sigs[shown] ? "signed" : "ghost"} hideNonce={!w.address} />
@@ -129,10 +169,10 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
         </div>
       )}
       {n > 1 && (
-        <div role="group" className="cb-minis" aria-label={`${signedCount} of ${n} signed`}>
+        <div ref={settle.minis} role="group" className="cb-minis" aria-label={`${signedCount} of ${n} signed`}>
           {cheques.map(c => (
             <ChequeCard key={c.i} cheque={c} count={n} payee={plan.merchant.name} amountDisplay={plan.amountDisplay}
-              variant="mini" state={sigs[c.i] ? "signed" : "ghost"} decorative />
+              variant="mini" state={sigs[c.i] && settle.inFlight !== c.i ? "signed" : "ghost"} decorative />
           ))}
         </div>
       )}

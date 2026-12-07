@@ -64,11 +64,20 @@
 
 /* status chip: gloss, colour only on the icon */
 .cb-chip{display:inline-flex;align-items:center;gap:6px;height:var(--chip-h);padding:0 12px 0 9px;border-radius:var(--radius-pill);font:500 12px/16px var(--font-text);white-space:nowrap}
-.cb-chip .cb-icon{font-size:15px}
-.cb-chip[data-status=CASHED] .cb-icon{color:var(--status-cashed)}
-.cb-chip[data-status=BOUNCED] .cb-icon{color:var(--status-bounced)}
-.cb-chip[data-status=UPCOMING] .cb-icon,.cb-chip[data-status=CASHING] .cb-icon,.cb-chip[data-status=CANCEL_REQUESTED] .cb-icon{color:var(--status-pending)}
-.cb-chip[data-status=CANCELLED] .cb-icon,.cb-chip[data-status=EXPIRED] .cb-icon{color:var(--status-closed)}
+.cb-chip .cb-icon{font-size:15px;color:var(--chip-ic)}
+/* icon colour by status, as a variable so an outgoing icon (.cb-chip__out, own data-status) keeps its colour */
+:is(.cb-chip,.cb-chip__out)[data-status=CASHED]{--chip-ic:var(--status-cashed)}
+:is(.cb-chip,.cb-chip__out)[data-status=BOUNCED]{--chip-ic:var(--status-bounced)}
+:is(.cb-chip,.cb-chip__out):is([data-status=UPCOMING],[data-status=CASHING],[data-status=CANCEL_REQUESTED]){--chip-ic:var(--status-pending)}
+:is(.cb-chip,.cb-chip__out):is([data-status=CANCELLED],[data-status=EXPIRED]){--chip-ic:var(--status-closed)}
+/* status change: the old icon fades out while the new one fades in from .9, in one grid cell (StatusChipIcon) */
+.cb-chip__icon{display:inline-grid;flex:none}
+.cb-chip__icon>*{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center}
+.cb-chip__in{animation:cb-chip-in var(--dur-swap) var(--ease-out) both}
+.cb-chip__out{animation:cb-chip-out var(--dur-swap) var(--ease-out) both}
+@keyframes cb-chip-in{from{opacity:0;transform:scale(.9)}}
+@keyframes cb-chip-out{to{opacity:0}}
+@keyframes cb-fade-in{from{opacity:0}}
 .cb-chip[data-status=CANCELLED],.cb-chip[data-status=EXPIRED]{color:var(--gloss-ink-2)}
 
 /* seal + domain badges */
@@ -225,6 +234,7 @@
  .cb-tip[data-state=closed]{transform:none}
  .cb-tip[data-state]{transition-property:opacity,visibility}
  .cb-addr__btn[data-copied] .cb-icon{transition-property:opacity}
+ .cb-chip__in{animation-name:cb-fade-in}
  .cb-caret{animation:none}
  .nw-log li{animation:none}
  .cb-spin{animation-duration:2.4s}

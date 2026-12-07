@@ -15,9 +15,48 @@ export function HeroScene() {
   return <SealSets pqKeyHash={nw.data?.pqKeyHash ?? SAMPLE_PQ_HASH} />;
 }
 
+/**
+ * The tiles' one entrance: if the list starts below the fold, hide it (instantly, off screen) and play the wave the
+ * first time it scrolls in. Already on screen at load, or reduced motion: nothing happens, so nothing flashes.
+ * Once per page load. The tiles stay in the DOM and clickable throughout.
+ */
+/** The wave plays once the list's top is this far above the fold (matches the observer's bottom margin). */
+const WAVE_LINE = 0.12;
+
+function useWaveEntrance() {
+  const ref = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = ref.current;
+    if (!list || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let io: IntersectionObserver | null = null, raf = 0, gone = false;
+    const last = list.lastElementChild;
+    const landed = (e: TransitionEvent) => {
+      if (e.target !== last || e.propertyName !== "opacity") return;
+      delete list.dataset.wave;
+      list.removeEventListener("transitionend", landed);
+    };
+    // Decide once fonts and the hero above have settled (the hero grows a little after first paint), so the check
+    // sees where the list really sits. Already past the play line: leave it alone.
+    document.fonts.ready.then(() => { raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => {
+      if (gone || list.getBoundingClientRect().top < innerHeight * (1 - WAVE_LINE)) return;
+      list.dataset.wave = "pending";
+      io = new IntersectionObserver(([e]) => {
+        if (!e?.isIntersecting) return;
+        io?.disconnect();
+        list.addEventListener("transitionend", landed);
+        list.dataset.wave = "play";
+      }, { rootMargin: `0px 0px -${WAVE_LINE * 100}% 0px` });
+      io.observe(list);
+    }); }); });
+    return () => { gone = true; cancelAnimationFrame(raf); io?.disconnect(); list.removeEventListener("transitionend", landed); delete list.dataset.wave; };
+  }, []);
+  return ref;
+}
+
 /** Four tiles built from the real components, fed sample data. Times are local, so they render after mount. */
 export function HowItWorks() {
   const now = useNow(30_000);
+  const tiles = useWaveEntrance();
   const base = now ? Math.ceil(now / 3_600_000) * 3_600_000 : 0;
   const book = base ? sampleCheques(base, ["UPCOMING", "UPCOMING", "UPCOMING"]) : [];
   const rows = base ? sampleCheques(now - 8 * 60_000, ["CASHED", "CANCELLED", "UPCOMING"], 360) : [];
@@ -27,7 +66,7 @@ export function HowItWorks() {
         <span className="cb-coord">HOW IT WORKS · SAMPLE DATA</span>
         <h2 id="how-title" className="cb-display-l" style={{ margin: 0 }}>Four steps, all on-chain.</h2>
       </header>
-      <ol className="cb-tiles">
+      <ol className="cb-tiles" ref={tiles}>
         <Tile n="01" title="Write the book" body="Sign every cheque up front in your wallet. Each one is dated, and only the registry can cash it.">
           {base ? (
             <div className="flex flex-col gap-3">
