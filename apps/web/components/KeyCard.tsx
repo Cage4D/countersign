@@ -13,6 +13,8 @@ type Props = {
   /** The caller paints the lattice itself (SealSets animates it in). */
   manualLattice?: boolean;
   canvasRef?: RefObject<HTMLCanvasElement | null>;
+  /** manualLattice only: a second canvas under the lattice for a pre-blurred copy (SealSets cross-fades the two). */
+  hazeRef?: RefObject<HTMLCanvasElement | null>;
 };
 
 export type LatticeDot = { x: number; y: number; r: number; a: number };
@@ -65,7 +67,7 @@ function drawLattice(cv: HTMLCanvasElement, hash: string) {
 }
 
 /** The merchant's ML-DSA-65 key card: a glossy bank-card shape with a face drawn from its pqKeyHash. */
-export function KeyCard({ pqKeyHash, label, status = "Encrypted · this browser", manualLattice, canvasRef }: Props) {
+export function KeyCard({ pqKeyHash, label, status = "Encrypted · this browser", manualLattice, canvasRef, hazeRef }: Props) {
   const own = useRef<HTMLCanvasElement>(null);
   const cv = canvasRef ?? own;
   useEffect(() => {
@@ -80,6 +82,7 @@ export function KeyCard({ pqKeyHash, label, status = "Encrypted · this browser"
   const fp = keyFingerprint(pqKeyHash);
   return (
     <div className="cb-key cb-gloss" role="group" aria-label={`ML-DSA-65 key card for ${label}, fingerprint ${fp}`}>
+      {hazeRef && <canvas ref={hazeRef} aria-hidden="true" style={{ opacity: 0 }} />}
       <canvas ref={cv} aria-hidden="true" />
       <div className="cb-key__top">
         <IconShieldCheck size="1em" stroke={1.75} className="cb-key__shield" aria-hidden="true" />

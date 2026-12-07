@@ -51,6 +51,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
   const chip = useRef<HTMLSpanElement>(null);
   const key = useRef<HTMLDivElement>(null);
   const keyCanvas = useRef<HTMLCanvasElement>(null);
+  const keyHaze = useRef<HTMLCanvasElement>(null);
   const badge = useRef<HTMLDivElement>(null);
   const routePath = useRef<SVGPathElement>(null);
   const ringRect = useRef<SVGPathElement>(null);
@@ -76,13 +77,24 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     return { p0, p1, x1, route, routeLen: len, ring };
   }, []);
 
-  /** Paints the exact lattice once per play (and on resize); the reveal is a CSS opacity/blur on the canvas. */
+  /**
+   * Paints the exact lattice, plus one blurred copy of it on the haze canvas, once per play (before it starts) and on
+   * resize. The reveal then only cross-fades and scales the two canvases: no per-frame CSS blur, which Firefox
+   * re-rasterises every frame, and no mid-animation paint.
+   */
   const drawn = useRef(false);
   const drawLattice = useCallback(() => {
     const cv = keyCanvas.current;
     if (!cv) return;
     const f = fitCanvas(cv);
-    if (f) paintDots(f.c, latticeDots(hash.current, f.w, f.h));
+    if (!f) return;
+    paintDots(f.c, latticeDots(hash.current, f.w, f.h));
+    const hz = keyHaze.current && fitCanvas(keyHaze.current);
+    if (hz) {
+      hz.c.filter = "blur(3px)"; // one blur pass of the finished dots (browsers without ctx.filter get a sharp copy)
+      hz.c.drawImage(cv, 0, 0, hz.w, hz.h);
+      hz.c.filter = "none";
+    }
     drawn.current = true;
   }, []);
 
@@ -125,12 +137,17 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
       key.current.style.transform = `translateY(${(1 - p) * 8}px)`;
     }
     if (keyCanvas.current) {
-      // The dots resolve out of a soft blur: opacity and blur only, so it stays on the compositor.
+      // The dots resolve out of a soft blur: the blurred copy fades in first, the sharp lattice over it, both
+      // settling from a slight scale. Opacity and transform only, so both browsers keep it on the compositor.
       const p = outCubic(span(t, T.lattice));
       if (p > 0 && !drawn.current) drawLattice();
+      const tf = p >= 1 ? "" : `scale(${lerp(1.04, 1, p).toFixed(4)})`;
       keyCanvas.current.style.opacity = String(p);
-      keyCanvas.current.style.filter = p >= 1 ? "" : `blur(${((1 - p) * 4).toFixed(2)}px)`;
-      keyCanvas.current.style.transform = p >= 1 ? "" : `scale(${lerp(1.04, 1, p)})`;
+      keyCanvas.current.style.transform = tf;
+      if (keyHaze.current) {
+        keyHaze.current.style.opacity = p >= 1 ? "0" : String(Math.min(1, p * 3) * (1 - p));
+        keyHaze.current.style.transform = tf;
+      }
     }
 
     if (g && ringRect.current) {
@@ -158,6 +175,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     drawn.current = false;
     geo.current = measure();
+    drawLattice(); // paint now, while the canvases are still invisible, not on the lattice beat
     setDone(false);
     apply(reduce ? END : 0);
     s.style.opacity = reduce ? "0" : "1";
@@ -201,7 +219,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
       document.removeEventListener("visibilitychange", onVis);
       s.style.transition = "";
     };
-  }, [base, run, apply, measure]);
+  }, [base, run, apply, measure, drawLattice]);
 
   // Once still: keep the final frame right when the layout changes or Northwind's hash arrives.
   useEffect(() => {
@@ -230,7 +248,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
             </div>
             <div className="cb-sets__low" aria-hidden="true">
               <div ref={key} className="cb-sets__key">
-                <KeyCard pqKeyHash={hash.current} label={SAMPLE_PAYEE} status="Sealed on-chain" manualLattice canvasRef={keyCanvas} />
+                <KeyCard pqKeyHash={hash.current} label={SAMPLE_PAYEE} status="Sealed on-chain" manualLattice canvasRef={keyCanvas} hazeRef={keyHaze} />
               </div>
               <span ref={chip} className="cb-addr cb-sets__chip">{shortAddr(SAMPLE_PAYOUT)}</span>
             </div>
