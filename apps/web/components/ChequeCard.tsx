@@ -19,6 +19,8 @@ type Props = {
   state?: "signed" | "ghost" | "void";
   /** Mini cheques inside rows are decorative (the row carries the words). */
   decorative?: boolean;
+  /** Mini only: replaces the "i/N" corner (a finished book in a list shows "cashed/N" there instead). */
+  corner?: string;
   /** Before a wallet connects the nonce isn't known (it depends on the payer): the MICR shows dots, not a fake value. */
   hideNonce?: boolean;
 };
@@ -30,7 +32,7 @@ function facts(c: BookCheque | ChequeView) {
 }
 
 /** The centrepiece: a glossy black landscape cheque, lit from the left, with a MICR line. */
-export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative, hideNonce }: Props) {
+export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "full", state = "signed", decorative, hideNonce, corner }: Props) {
   const { registry, chainId, after, before } = facts(cheque);
   const n = cheque.i + 1;
   const stateWords = state === "ghost" ? ", not signed yet" : state === "void" ? ", cancelled" : "";
@@ -41,7 +43,7 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
   if (variant === "mini") {
     return (
       <article className={cls} {...a11y}>
-        <div className="cb-cheque__head"><span>{n}/{count}</span><span>{timeHM(after)}</span></div>
+        <div className="cb-cheque__head"><span>{corner ?? `${n}/${count}`}</span><span>{timeHM(after)}</span></div>
         <span />
         <span className="cb-cheque__amt">{amountDisplay}</span>
       </article>

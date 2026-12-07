@@ -65,14 +65,20 @@ function Item({ b }: { b: ChequebookView }) {
   const n = b.cheques.length;
   const cashed = b.cheques.filter(c => c.status === "CASHED").length;
   const next = b.cheques.find(c => c.status !== "CASHED" && c.status !== "CANCELLED" && c.status !== "EXPIRED");
-  // The mini shows where the book is: its next live cheque, or its last one once every cheque has finished.
-  const shown = next ?? b.cheques[n - 1];
+  // A running book's mini is its next live cheque ("2/3" = cheque 2 is next). A finished book's mini is its
+  // outcome: "cashed/N", glossy if every cheque was cashed, void if any was cancelled or expired.
   const done = !next && n > 0;
+  const shown = next ?? b.cheques[n - 1];
+  const lost = b.cheques.filter(c => c.status === "CANCELLED" || c.status === "EXPIRED");
+  const word = lost.every(c => c.status === "CANCELLED") ? "cancelled" : lost.every(c => c.status === "EXPIRED") ? "expired" : "ended";
+  const outcome = !done ? null
+    : cashed === n ? <StatusChip status="CASHED" label="All cashed" />
+    : <StatusChip status={word === "cancelled" ? "CANCELLED" : "EXPIRED"} label={cashed === 0 ? word[0].toUpperCase() + word.slice(1) : `${lost.length} ${word}`} />;
   return (
     <li>
       <Link href={`/book/${b.id}`} className="cb-row" style={{ textDecoration: "none", color: "inherit" }}>
         {shown && <ChequeCard cheque={shown} count={n} payee={b.merchant.name} amountDisplay={shown.amountDisplay} variant="mini" decorative
-          state={shown.status === "CANCELLED" || shown.status === "EXPIRED" ? "void" : "signed"} />}
+          corner={done ? `${cashed}/${n}` : undefined} state={done && cashed < n ? "void" : "signed"} />}
         <div className="cb-row__main">
           <div className="cb-row__top">
             <span className="cb-row__amt">{b.merchant.name}</span>
@@ -81,7 +87,7 @@ function Item({ b }: { b: ChequebookView }) {
           <span className="cb-row__detail">{b.plan.name} · {planSummary(b.plan)} · written {shortDateTime(b.createdAt)}</span>
         </div>
         <div className="cb-row__end">
-          {next ? <StatusChip status={next.status} /> : done && cashed === n ? <StatusChip status="CASHED" label="All cashed" /> : null}
+          {next ? <StatusChip status={next.status} /> : outcome}
         </div>
       </Link>
     </li>
