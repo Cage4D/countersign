@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { chequeBook, CHEQUE_STATUSES, type ChequeView, type DemoMerchantStatus, type DrillResponse, type ReceiptResponse } from "@chequebook/shared";
 import {
   AddressChip, Button, ChequeCard, ChequeRow, Countdown, DomainBadge, DrillPanel, DustMaterialize, ErrorCallout, KeyCard,
-  KeyCardUnlockDialog, NorthwindPanel, NoticeBanner, ReceiptCard, ResultCard, SealBadge, StatusChip, StepTracker, TopBarView,
+  KeyCardUnlockDialog, NorthwindPanel, SealSets, NoticeBanner, ReceiptCard, ResultCard, SealBadge, StatusChip, StepTracker, TopBarView,
   TxLink, TypedLabel, WrongPassphraseError, type DrillState,
 } from "@/components/index.ts";
 import { ApiError } from "@/lib/api.ts";
@@ -131,6 +131,7 @@ function GalleryInner() {
         </div>
       </Section>
 
+      <Section name="SealSets (home hero: plays once on view; Replay under the stage; hover or tap for the attack)"><div style={{ maxWidth: 620 }}><SealSets pqKeyHash={HASH_A} /></div></Section>
       <Section name="KeyCard"><Row gap={24}><KeyCard pqKeyHash={HASH_A} label="Northwind Hosting" /><KeyCard pqKeyHash={HASH_B} label="New key (rotation)" /></Row></Section>
 
       <Section name="KeyCardUnlockDialog">

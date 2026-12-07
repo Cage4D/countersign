@@ -18,3 +18,5 @@ export { StatusChip, statusLabel } from "./StatusChip.tsx";
 export { StepTracker, JUDGE_PATH, type Step } from "./StepTracker.tsx";
 export { TopBar, TopBarView, type NetworkState } from "./TopBar.tsx";
 export { TxLink } from "./TxLink.tsx";
+export { SealSets } from "./SealSets.tsx";
+export { Stage } from "./Stage.tsx";
