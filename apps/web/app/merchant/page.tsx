@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 import { SiteFrame } from "@/components/SiteFrame.tsx";
-import { MerchantSignIn } from "./sign-in.tsx";
+import { Dashboard } from "./dashboard.tsx";
 
-export const metadata: Metadata = { title: "Merchant" };
+export const metadata: Metadata = { title: "Merchant · Overview" };
 
-export default function MerchantPage() {
-  return (
-    <SiteFrame>
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "64px 16px" }}>
-        <MerchantSignIn />
-      </div>
-    </SiteFrame>
-  );
+export default function Page() {
+  return <SiteFrame><Dashboard section="overview" /></SiteFrame>;
 }

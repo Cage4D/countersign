@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { IconShieldCheck } from "@tabler/icons-react";
-import { PQ_PK_LENGTH } from "@chequebook/shared";
+/** ML-DSA-65 public key size (FIPS 204). A literal so the card face never pulls noble onto the main thread. */
+const PQ_PK_LENGTH = 1952;
 import { keyFingerprint } from "@/lib/format.ts";
 
 type Props = {
