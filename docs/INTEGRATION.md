@@ -189,7 +189,7 @@ OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent
 - **Gas.** The agent needs a little tQDAY for `approveCheques` (one transaction per book). Cashing and cancelling are still paid by the relayer.
 - **One more step than a person.** The approval has to be mined before the `POST`, or the API's ERC-1271 check fails with `INVALID_SIGNATURE`.
 - **Gasless cancels don't apply.** The wallet cancels on-chain (`cancelCheque`); the API's signed-cancel route expects a signature the wallet doesn't produce for cancels.
-- **Status.** Not deployed on Aevum yet. Tested in [`contracts/test/AgentWallet.t.sol`](../contracts/test/AgentWallet.t.sol) (16 tests, including revoke, rotation, both caps and cancel refunds), and end to end on an anvil fork of Aevum: the deployed registry and the real tUSD8 cashed an agent cheque, and refused the next one after `revoke()`.
+- **Status.** Deployed on Aevum at [`0x3D8B…6B70`](https://explorer-test.qday.info/address/0x3D8B23FB93Ff1dd571cba4592B85e858467b6B70) ([deploy tx](https://explorer-test.qday.info/tx/0xa2fdbcb55a3ac56a4ad8723f6c21cbee191cdd97bfe2258c22ca724746ec9403), 1.0M gas; caps 0.5 tUSD8 a cheque, 1.5 tUSD8 in all; details in [`deployments/aevum-44005/agent-wallet.json`](../deployments/aevum-44005/agent-wallet.json)). Not funded yet, so it hasn't paid a plan on the live chain. Tested in [`contracts/test/AgentWallet.t.sol`](../contracts/test/AgentWallet.t.sol) (16 tests, including revoke, rotation, both caps and cancel refunds), and end to end on an anvil fork of Aevum: the deployed registry and the real tUSD8 cashed an agent cheque, and refused the next one after `revoke()`.
 
 **Code:**
 - [`contracts/src/agent/AgentWallet.sol`](../contracts/src/agent/AgentWallet.sol)

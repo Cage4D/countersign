@@ -1,0 +1,17 @@
+{
+  "contract": "AgentWallet",
+  "source": "contracts/src/agent/AgentWallet.sol",
+  "address": "0x3D8B23FB93Ff1dd571cba4592B85e858467b6B70",
+  "deployTx": "0xa2fdbcb55a3ac56a4ad8723f6c21cbee191cdd97bfe2258c22ca724746ec9403",
+  "block": 5167875,
+  "gasUsed": 1006047,
+  "chainId": 44005,
+  "owner": "0xA78f46D7E3c1832E840Cea83B44A634bCc9dF9B2",
+  "agent": "0x80f224421B6c9A76771Be67FB587687C7A8C70a0",
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "registry": "0x2eaa68A154b7C8535012B678fd863921b0C84aff",
+  "perChequeCap": "500000",
+  "totalCap": "1500000",
+  "runtimeMatchesBuild": "byte-identical to forge build of the committed source, immutables masked (checked 2026-12-08)",
+  "funded": false
+}
