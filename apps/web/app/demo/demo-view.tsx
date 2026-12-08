@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useReadContract } from "wagmi";
 import { formatUnits } from "viem";
 import { REGISTRY, TUSD8, tusd8Abi, type ChequebookView, type PlanResponse } from "@chequebook/shared";
-import { ButtonLink, DrillPanel, ErrorCallout, NorthwindPanel, ResultCard, StepTracker, JUDGE_PATH } from "@/components/index.ts";
+import { ButtonLink, CashierStatus, DrillPanel, ErrorCallout, NorthwindPanel, ResultCard, StepTracker, JUDGE_PATH } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
 import { useDrill } from "@/lib/drill.ts";
@@ -81,6 +81,7 @@ export function DemoView({ planId, initialBook, initialPlan }: { planId: string;
         <StepTracker steps={JUDGE_PATH} current={current} />
         <label className="cb-check"><input type="checkbox" checked={presenter} onChange={e => setPresenter(e.target.checked)} /> Presenter mode</label>
         <p className="cb-muted" style={{ margin: 0, fontSize: 13 }}>Cashes due cheques without waiting for the minute tick, and opens the drill after cheque 1.</p>
+        <CashierStatus />
         {bookId && <ButtonLink size="sm" variant="ghost" href={`/demo?plan=${planId}`} onClick={() => { setBookId(null); setBook(null); }}>Start over</ButtonLink>}
       </aside>
 
