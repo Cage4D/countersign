@@ -8,6 +8,7 @@ import {
 import { AppError, db, env, explorerTx, pub, relayerAccount, REGISTRY_CURSOR } from "@chequebook/jobs";
 import { amountDisplay, nowSec, parse, ser } from "../common/http.ts";
 import { RateLimit } from "../common/rate-limit.ts";
+import { staleTicks } from "../common/rules.ts";
 import { getMerchant, getPlan } from "../services/lookup.ts";
 import { merchantPublic, planView } from "../services/views.ts";
 
@@ -28,15 +29,15 @@ export class PublicController {
       db().jobRun.findMany(),
     ]);
     const lastIndexed = cursor?.block ?? DEPLOYMENT.deployBlock - 1n;
-    const staleTicks = jobs.filter(j => !j.lastFinishedAt || Date.now() - j.lastFinishedAt.getTime() > 180_000).map(j => j.job);
+    const stale = staleTicks(jobs, Date.now());
     const lowGas = bal < 50_000_000_000_000_000n;
     return ser({
-      status: lowGas || staleTicks.length ? "degraded" : "ok",
+      status: lowGas || stale.length ? "degraded" : "ok",
       chainId: e.CHAIN_ID, headBlock: head, lastIndexedBlock: lastIndexed, lagBlocks: head - lastIndexed,
       relayer: { address: relayer.toLowerCase(), balanceTqday: formatEther(bal), lowGas },
       queues: { dueCheques: due, pendingWebhooks: hooks },
       ticks: Object.fromEntries(jobs.map(j => [j.job, { lastFinishedAt: j.lastFinishedAt, ok: j.lastOk, processed: j.processed }])),
-      staleTicks,
+      staleTicks: stale,
     });
   }
 

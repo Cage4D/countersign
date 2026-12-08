@@ -7,12 +7,12 @@ import {
 } from "@chequebook/shared";
 import { AppError, db, Prisma, pub } from "@chequebook/jobs";
 import { nowSec, parse, ser } from "../common/http.ts";
+import { chequeSetComplete, startTimeAllowed } from "../common/rules.ts";
 import { getPlan } from "../services/lookup.ts";
 import { chequeView, merchantPublic, planView } from "../services/views.ts";
 import { lastBounces } from "../services/bounces.ts";
 
 const HALF_N = 0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0n;
-const MAX_FUTURE = 30n * 86400n;
 
 /** ECDSA locally; ERC-1271 / 6492 via the chain only when the payer is a contract. */
 async function verifySig(payer: Address, typed: any, sig: { v: number; r: Hex; s: Hex }): Promise<boolean> {
@@ -45,12 +45,11 @@ export class ChequebooksController {
     const b = parse(zCreateChequebook, body);
     const plan = await getPlan(b.planId);
     if (!plan.active) throw new AppError("PLAN_INACTIVE", "plan is not active", 409);
-    const is = b.cheques.map(c => c.i).sort((x, y) => x - y);
-    if (is.length !== plan.count || is.some((x, k) => x !== k)) {
+    if (!chequeSetComplete(b.cheques.map(c => c.i), plan.count)) {
       throw new AppError("BAD_CHEQUE_SET", `expected exactly one cheque for each i in 0..${plan.count - 1}`);
     }
     const start = BigInt(b.startTime), now = nowSec();
-    if (start < now - 60n || start > now + MAX_FUTURE) throw new AppError("BAD_START_TIME", "startTime must be within [now - 60 s, now + 30 days]");
+    if (!startTimeAllowed(start, now)) throw new AppError("BAD_START_TIME", "startTime must be within [now - 60 s, now + 30 days]");
 
     const payer = getAddress(b.payer);
     const terms = { interval: BigInt(plan.interval), cashWindow: BigInt(plan.cashWindow) };

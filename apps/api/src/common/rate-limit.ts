@@ -2,6 +2,7 @@ import { type CanActivate, type ExecutionContext, Injectable, SetMetadata } from
 import type { Request } from "express";
 import { AppError, db, env } from "@chequebook/jobs";
 import { clientIp } from "./http.ts";
+import { rateLimited, windowStart } from "./rules.ts";
 
 const KEY = "chequebook:rate-limit";
 export type Limit = { bucket: string; max: number; windowSec: number; global?: boolean };
@@ -22,7 +23,7 @@ export class RateLimitGuard implements CanActivate {
     const l: Limit = Reflect.getMetadata(KEY, ctx.getHandler()) ?? { bucket: "default", max: env().RATE_LIMIT_PER_MIN, windowSec: 60 };
     const nowMs = Date.now();
     const windowMs = l.windowSec * 1000;
-    const startMs = nowMs - (nowMs % windowMs);
+    const startMs = windowStart(nowMs, l.windowSec);
     const who = l.global ? "global" : clientIp(req);
     const key = (s: number) => `${l.bucket}:${who}:${s / 1000}`;
     const expires = new Date(startMs + 2 * windowMs);
@@ -33,8 +34,7 @@ export class RateLimitGuard implements CanActivate {
         RETURNING "count")
       SELECT (SELECT "count" FROM cur) AS count,
              COALESCE((SELECT "count" FROM "RateLimit" WHERE "key" = ${key(startMs - windowMs)}), 0) AS prev`;
-    const overlap = 1 - (nowMs - startMs) / windowMs; // share of the previous window inside the last windowSec
-    if (prev * overlap + count > l.max) throw new AppError("RATE_LIMITED", `rate limit: ${l.max} per ${l.windowSec}s`, 429);
+    if (rateLimited({ nowMs, windowSec: l.windowSec, max: l.max, count: Number(count), prev: Number(prev) })) throw new AppError("RATE_LIMITED", `rate limit: ${l.max} per ${l.windowSec}s`, 429);
     return true;
   }
 }
