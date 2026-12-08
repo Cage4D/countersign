@@ -14,11 +14,17 @@
  *   pnpm --filter @chequebook/scripts agent-payer revoke
  *       owner stops the agent: every cheque it wrote stops verifying, so none of them can be cashed.
  *       env: OWNER_PRIVATE_KEY, AGENT_WALLET
+ *   pnpm --filter @chequebook/scripts agent-payer setcaps --per 0.5 --total 3 | setagent [address]
+ *       owner changes the limits, or gives the wallet a new agent key (no address: AGENT_PRIVATE_KEY's, i.e. undo a revoke).
+ *       env: OWNER_PRIVATE_KEY, AGENT_WALLET
+ *   pnpm --filter @chequebook/scripts agent-payer fund 1.5
+ *       sends tUSD8 to the agent wallet from FUNDER_PRIVATE_KEY (for Demo Day: Northwind's payout, DEMO_PAYOUT_PRIVATE_KEY).
+ *       env: FUNDER_PRIVATE_KEY, AGENT_WALLET
  * Optional env: RPC_URL (e.g. an anvil fork of Aevum), API_BASE (default the deployed API), WEB_BASE.
  */
 import { getAddress, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { AgentError, createAgent, createOwner, parseLimit, usd } from "./agent/lib.ts";
+import { AgentError, createAgent, createOwner, fundWallet, parseLimit, usd } from "./agent/lib.ts";
 
 const env = (k: string) => { const v = process.env[k]; if (!v) throw new AgentError("MissingEnv", `${k} is not set`); return v; };
 const flag = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -48,10 +54,13 @@ try {
   } else if (cmd === "setagent") {
     const a = getAddress(arg ?? privateKeyToAccount(env("AGENT_PRIVATE_KEY") as Hex).address);
     console.log(`agent is now ${a}: ${await owner().setAgent(env("AGENT_WALLET") as Address, a)}`);
+  } else if (cmd === "fund" && arg) {
+    const r = await fundWallet({ funderKey: env("FUNDER_PRIVATE_KEY") as Hex, wallet: env("AGENT_WALLET") as Address, amount: parseLimit(arg), rpcUrl });
+    console.log(`sent ${usd(parseLimit(arg))} from ${r.from}: ${r.hash}\n  agent wallet now ${usd(r.walletBalance)}, sender has ${usd(r.funderBalance)} left`);
   } else if (cmd === "revoke") {
     console.log(`agent revoked: every cheque it wrote stops verifying. ${await owner().revoke(env("AGENT_WALLET") as Address)}`);
   } else {
-    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke | setcaps --per 0.5 --total 3 | setagent [address]");
+    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke | setcaps --per 0.5 --total 3 | setagent [address] | fund <amount>");
     process.exit(1);
   }
 } catch (e: any) {

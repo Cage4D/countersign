@@ -261,3 +261,24 @@ export function createOwner(cfg: { rpcUrl?: string; ownerKey: Hex }) {
 }
 
 export const parseLimit = (s: string) => parseUnits(s, 6);
+
+/**
+ * Tops an AgentWallet up with tUSD8 from any testnet key that holds some (for Demo Day: Northwind's payout wallet,
+ * DEMO_PAYOUT_PRIVATE_KEY). A plain ERC-20 transfer. Refuses anything but Aevum 44005 and more than the sender has.
+ */
+export async function fundWallet(o: { funderKey: Hex; wallet: Address; amount: bigint; rpcUrl?: string }) {
+  const from = privateKeyToAccount(o.funderKey);
+  const pub = createPublicClient({ chain: aevum, transport: http(o.rpcUrl) });
+  const w = createWalletClient({ account: from, chain: aevum, transport: http(o.rpcUrl) });
+  const id = await pub.getChainId();
+  if (id !== AEVUM_ID) throw new AgentError("WrongChain", `refusing to run on chain ${id}`);
+  if (o.amount <= 0n) throw new AgentError("BadAmount", "the amount must be more than 0");
+  const wallet = getAddress(o.wallet);
+  const bal = (a: Address) => pub.readContract({ address: TUSD8, abi: tusd8Abi, functionName: "balanceOf", args: [a] }) as Promise<bigint>;
+  const has = await bal(from.address);
+  if (has < o.amount) throw new AgentError("NotEnough", `${from.address} holds ${usd(has)}; can't send ${usd(o.amount)}`);
+  const hash = await w.writeContract({ address: TUSD8, abi: tusd8Abi, functionName: "transfer", args: [wallet, o.amount], type: "legacy", gas: 100_000n });
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.status !== "success") throw new AgentError("Reverted", `transfer reverted: ${hash}`);
+  return { hash, from: from.address, walletBalance: await bal(wallet), funderBalance: await bal(from.address) };
+}

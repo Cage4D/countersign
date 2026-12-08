@@ -10,8 +10,8 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aevum } from "@chequebook/shared";
 import { buildServer } from "../agent-mcp.ts";
-import { deployForkWallet, startAnvil, startForkApi, type Anvil } from "./fork.ts";
-import { createAgent, parseLimit } from "./lib.ts";
+import { deployForkWallet, fundGas, setTusd8, startAnvil, startForkApi, type Anvil } from "./fork.ts";
+import { createAgent, fundWallet, parseLimit } from "./lib.ts";
 
 let anvil: Anvil, api: Awaited<ReturnType<typeof startForkApi>>, apiBase: string;
 const posted = () => api.posted;
@@ -105,6 +105,16 @@ describe("agent MCP tools on an Aevum fork", () => {
     expect((await call("pay_plan", { planId: 1, dryRun: true })).isError).toBe(false);
     await expect(owner.setCaps(wallet, parseLimit("2"), parseLimit("1"))).rejects.toThrow("BadLimits");
   }, 90_000);
+
+  it("fund sends tUSD8 from a funder key to the wallet, and refuses more than the funder holds", async () => {
+    const { call, wallet } = await setup("0.5", "1.5", "0");
+    const funderKey = generatePrivateKey(), funder = privateKeyToAccount(funderKey).address;
+    await fundGas(anvil, funder); await setTusd8(anvil, funder, parseLimit("1.5"));
+    const r = await fundWallet({ funderKey, wallet, amount: parseLimit("1"), rpcUrl: anvil.url });
+    expect([r.walletBalance, r.funderBalance]).toEqual([parseLimit("1"), parseLimit("0.5")]);
+    expect((await call("wallet_status")).json()).toMatchObject({ balance: "1.0 tUSD8" });
+    await expect(fundWallet({ funderKey, wallet, amount: parseLimit("0.6"), rpcUrl: anvil.url })).rejects.toThrow("NotEnough");
+  }, 60_000);
 
   it("errors are one line for the model: no stack, no key", async () => {
     const { call, agentKey } = await setup("0.5", "1.5");
