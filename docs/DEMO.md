@@ -60,10 +60,10 @@ Optionally remove Northwind's key card from the presenter browser (`/merchant/se
 ## Demo Day: the agent segment (about 2 minutes)
 A model pays a plan, tries to overspend and is refused by the chain; the owner revokes it, and its next cheque never cashes.
 
-**Before (once).** On the live chain, the deployed `AgentWallet` (`0x3D8B…6B70`) has used its whole 1.5 tUSD8 limit, so a live run needs the owner to raise the limit and fund the wallet first. That spends testnet funds, so it's a decision for the team. Until it's done, run steps 1–2 on the fork. Either way:
+**Before (once).** On the live chain the deployed `AgentWallet` (`0x3D8B…6B70`) has a 3.0 tUSD8 limit with 1.5 committed, and holds 1.5 tUSD8. That's room for exactly one more Starter book, so a live run is a one-take: rehearse on the fork (the default), and use `--live` only for the real take. For another live take, the owner raises the limit again (`agent-payer setcaps --per 0.5 --total 4.5`) and tops the wallet up. After a revoke, `agent-payer setagent` gives the agent its key back. Either way:
 - The owner's wallet (`0xA78f…F9B2`) is in the presenter's browser for step 3. On the fork, step 3 can't run on the site; show `/agent` from the last live run instead.
 - `GEMINI_API_KEY` is in the presenter's shell. Rehearse with `agent-demo` (the fork) and keep `agent-demo --scripted` ready as the no-network fallback.
-- Start the agent's book (step 1) **about 6 minutes before** the segment if you're live. Cheque 1 then cashes before you're on stage, and cheque 2 comes due during step 4.
+- Timing on the live chain: Starter's cheques come due every 2 minutes, from the moment the model pays. Cheque 1 cashes within about a minute; revoke before the 2-minute mark, so cheque 2 is the one that can't cash.
 - Cron ticks running (`make cron-resume`), so cheque 1 actually cashes.
 
 | Step | Time | What to do | What the audience sees |
@@ -77,5 +77,5 @@ A model pays a plan, tries to overspend and is refused by the chain; the owner r
 
 **If something goes wrong.**
 - Gemini quota or network: `agent-demo --scripted`, which makes the same calls with no model.
-- The live wallet is full: run on the fork; it's the same contract and the same story.
+- The live wallet is full (a take already used it): run on the fork; it's the same contract and the same story.
 - The revoke transaction is slow: Aevum blocks; wait for the receipt, and the banner appears on its own.

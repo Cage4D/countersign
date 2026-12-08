@@ -183,6 +183,8 @@ OWNER_PRIVATE_KEY=… AGENT_ADDRESS=0x… pnpm --filter @chequebook/scripts agen
 AGENT_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer pay 1 --dry-run   # checks caps, sends nothing
 AGENT_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer pay 1
 OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer revoke
+OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer setcaps --per 0.5 --total 3   # new limits
+OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer setagent 0x…              # a new key, or the old one back
 ```
 
 **Constraints.**
@@ -226,7 +228,7 @@ GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo            # a l
 pnpm --filter @chequebook/scripts agent-demo --scripted                  # no model and no key: the same tool calls, fixed (rehearsal, or a fallback with no network)
 GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo --live     # the deployed wallet on Aevum: spends testnet funds
 ```
-`GEMINI_MODEL` picks the model (default `gemini-2.5-flash`).
+`GEMINI_MODEL` picks the model (default `gemini-3.5-flash-lite`).
 
 **Tests.** [`scripts/agent/agent.test.ts`](../scripts/agent/agent.test.ts) runs the tools through a real MCP client on an anvil fork: a freshly deployed wallet, keys funded by anvil, and a stand-in API ([`scripts/agent/fork.ts`](../scripts/agent/fork.ts)) that checks each posted cheque against the wallet on the fork. Covered: the five tools and none of the owner's, `wallet_status` numbers, paying within the limits, a second book over the total limit, a cheque over the per-cheque limit, the wallet's own revert, a revoked agent, one-line errors with no key in them, and a chain other than 44005. Breaking any of these checks fails its test.
 
