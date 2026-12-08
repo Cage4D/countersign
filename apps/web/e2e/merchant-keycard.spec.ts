@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { injectWallet } from "./wallet.ts";
 
@@ -43,14 +44,27 @@ test("key card source switch, then create a card", async ({ page }) => {
   await form.getByRole("button", { name: "Create key card" }).click();
   await expect(page.getByText("Self-test passed")).toBeVisible({ timeout: 60_000 });
 
-  // The "saved" tick unlocks only after a download, and says so while it's locked.
+  // Regression (reported: "the tick does nothing"): before a download the tick is still clickable, on the box or its
+  // text, and says why it won't stay ticked. After the download it ticks, and Register unlocks.
   const saved = page.getByRole("checkbox", { name: "I saved my key card somewhere safe" });
-  await expect(saved).toBeDisabled();
-  await expect(page.getByText("Download your key card first, then tick this.")).toBeVisible();
+  const hint = page.getByText("Download your key card first, then tick this.");
+  const register = page.getByRole("button", { name: "Seal payout and register" });
+  await page.getByLabel("Business name").fill("E2E Test Shop");
+  await expect(saved).toBeEnabled();
+  await page.getByText("I saved my key card somewhere safe").click();
+  await expect(saved).not.toBeChecked();
+  await expect(page.getByRole("alert").filter({ hasText: "Download your key card first, then tick this." })).toBeVisible();
+  await expect(register).toBeDisabled();
   if (process.env.SHOT) await saved.locator("xpath=ancestor::div[contains(@class,'flex-col')][2]").screenshot({ path: process.env.SHOT.replace(".png", "-locked.png") });
+
+  // The download is a blob link; it must arrive as a real key card file in this browser, then count as done.
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download key card" }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^chequebook-keycard-[0-9a-f]{8}\.json$/);
-  await expect(page.getByText("Download your key card first, then tick this.")).toHaveCount(0);
-  await saved.check();
+  const file = JSON.parse(readFileSync((await dl.path())!, "utf8"));
+  expect(file).toMatchObject({ type: "chequebook-keycard", scheme: "ML-DSA-65", kdf: { name: "scrypt", N: 131072, r: 8, p: 1 }, cipher: { name: "AES-256-GCM" } });
+  expect(JSON.stringify(file)).not.toMatch(/secret/i);
+  await expect(hint).toHaveCount(0);
+  await page.getByText("I saved my key card somewhere safe").click(); // the text, not the box: the whole label ticks it
   await expect(saved).toBeChecked();
+  await expect(register).toBeEnabled();
 });
