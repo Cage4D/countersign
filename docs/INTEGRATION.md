@@ -185,6 +185,7 @@ AGENT_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent
 OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer revoke
 OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer setcaps --per 0.5 --total 3   # new limits
 OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer setagent 0x…              # a new key, or the old one back
+FUNDER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer fund 1.5   # tUSD8 into the wallet
 ```
 
 **Constraints.**
