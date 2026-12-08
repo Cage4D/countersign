@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReadContract } from "wagmi";
 import { formatUnits } from "viem";
-import { REGISTRY, TUSD8, tusd8Abi, type ChequebookView } from "@chequebook/shared";
+import { REGISTRY, TUSD8, tusd8Abi, type ChequebookView, type PlanResponse } from "@chequebook/shared";
 import { ButtonLink, DrillPanel, ErrorCallout, NorthwindPanel, ResultCard, StepTracker, JUDGE_PATH } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
@@ -18,7 +18,7 @@ import { PlanView } from "../p/[planId]/plan-view.tsx";
  * Spec §8.2: payer flow (left), Northwind's own site (right), the judge path on top.
  * Progress is derived from real data: the book's statuses, the drill response and Northwind's route notice.
  */
-export function DemoView({ planId, initialBook }: { planId: string; initialBook: string | null }) {
+export function DemoView({ planId, initialBook, initialPlan }: { planId: string; initialBook: string | null; initialPlan?: PlanResponse }) {
   const router = useRouter();
   const config = useApiConfig();
   const nw = useDemoMerchantStatus();
@@ -87,7 +87,7 @@ export function DemoView({ planId, initialBook }: { planId: string; initialBook:
       <section aria-label="Payer" className="flex min-w-0 flex-col gap-6">
         <span className="cb-coord">PAYER · ANY WALLET</span>
         <div className="cb-embed cb-cq">
-          {bookId ? <BookView id={bookId} lowBalance={false} onData={setBook} /> : <PlanView planId={planId} onWritten={onWritten} />}
+          {bookId ? <BookView id={bookId} lowBalance={false} onData={setBook} /> : <PlanView planId={planId} onWritten={onWritten} initial={initialPlan} />}
         </div>
         {showDrill && (
           <div ref={drillRef} className="flex flex-col gap-4" style={{ scrollMarginTop: 16 }}>
