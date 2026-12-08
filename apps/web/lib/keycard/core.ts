@@ -25,6 +25,9 @@ export const rand = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 export const zero = (b: Uint8Array | null | undefined) => { if (b) b.fill(0); };
 
 // ---------- crypto ----------
+/** A card encrypted with weaker scrypt settings than ours (still openable, but re-encrypted on import). */
+export const weakerKdf = (k: { N: number; r: number; p: number }) => k.N < KDF.N || k.r < KDF.r || k.p < KDF.p;
+
 export async function deriveKey(passphrase: string, salt: Uint8Array, kdf: { N: number; r: number; p: number }) {
   const raw = await scryptAsync(new TextEncoder().encode(passphrase), salt, { N: kdf.N, r: kdf.r, p: kdf.p, dkLen: 32 });
   try { return await crypto.subtle.importKey("raw", raw as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]); }
@@ -71,7 +74,8 @@ export async function parseFile(file: Blob): Promise<Parsed> {
   try { j = JSON.parse(await file.text()); } catch { throw new KcError("BAD_FILE", "not a JSON key card"); }
   if (j?.type === "chequebook-keycard") {
     if (j.version !== 1 || j.scheme !== "ML-DSA-65" || j.kdf?.name !== "scrypt" || j.cipher?.name !== "AES-256-GCM") throw new KcError("BAD_FILE", "unsupported key card version");
-    if (![j.kdf.N, j.kdf.r, j.kdf.p].every(n => Number.isInteger(n) && n > 0) || j.kdf.N > 2 ** 20 || j.kdf.r > 16 || j.kdf.p > 4) throw new KcError("BAD_FILE", "unsupported scrypt parameters");
+    if (![j.kdf.N, j.kdf.r, j.kdf.p].every(n => Number.isInteger(n) && n > 0) || j.kdf.N < 2 || (j.kdf.N & (j.kdf.N - 1)) !== 0
+      || j.kdf.N > 2 ** 20 || j.kdf.r > 16 || j.kdf.p > 4) throw new KcError("BAD_FILE", "unsupported scrypt parameters");
     fromHex(j.publicKey, PQ_PK_LENGTH);
     if (pqKeyHash(j.publicKey).toLowerCase() !== String(j.pqKeyHash).toLowerCase()) throw new KcError("KEY_MISMATCH", "fingerprint doesn't match the public key");
     return { kind: "encrypted", card: { ...j, pqKeyHash: pqKeyHash(j.publicKey) } as KeyCardFile };

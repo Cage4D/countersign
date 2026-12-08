@@ -37,11 +37,22 @@ export function KeyCardUnlockDialog({ open, pqKeyHash, children, onUnlock, onClo
   const [busy, setBusy] = useState(false);
   const ids = { t: useId(), p: useId(), h: useId() };
 
+  // The element to give focus back to. Remembered on focus rather than read when the dialog opens: by then the
+  // button that asked for a signature is usually disabled (busy), so document.activeElement is already <body>.
+  const lastFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (inline) return;
+    const onFocus = (e: FocusEvent) => { if (!ref.current?.contains(e.target as Node)) lastFocus.current = e.target as HTMLElement; };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, [inline]);
+
   useEffect(() => {
     const d = ref.current;
     if (inline || !d) return;
     if (open && !d.open) {
-      opener.current = document.activeElement as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      opener.current = active && active !== document.body ? active : lastFocus.current;
       d.showModal();
       input.current?.focus();
     } else if (!open && d.open) {
@@ -49,12 +60,19 @@ export function KeyCardUnlockDialog({ open, pqKeyHash, children, onUnlock, onClo
     }
   }, [open, inline]);
 
+  // A wrong passphrase puts the cursor back in the field. This runs after the re-render that re-enables the
+  // input: focusing it in the catch below, while it is still disabled, dropped focus on <body>.
+  useEffect(() => { if (err && !busy) input.current?.focus(); }, [err, busy]);
+
   // Reset and give focus back whenever it closes.
   useEffect(() => {
     if (open) return;
     setPass(""); setErr(null); setBusy(false); setKeep(false);
-    opener.current?.focus?.();
-    opener.current = null;
+    // A frame later: the opener (e.g. "Sign with key card") is still disabled while its request settles.
+    const el = opener.current; opener.current = null;
+    if (!el) return;
+    const r = requestAnimationFrame(() => { if (el.isConnected) el.focus(); });
+    return () => cancelAnimationFrame(r);
   }, [open]);
 
   const submit = async (e: React.FormEvent) => {
@@ -65,7 +83,6 @@ export function KeyCardUnlockDialog({ open, pqKeyHash, children, onUnlock, onClo
       await onUnlock(pass, keep);
     } catch (x) {
       setErr(x instanceof WrongPassphraseError ? "That passphrase doesn't open this key card." : "Couldn't unlock the key card. Try again.");
-      input.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -93,7 +110,10 @@ export function KeyCardUnlockDialog({ open, pqKeyHash, children, onUnlock, onClo
 
   if (inline) return open ? body : null;
   return (
-    <dialog ref={ref} className="cb-modal" onClose={onClose} onCancel={e => { if (busy) e.preventDefault(); }}
+    // Escape is the only way the browser closes it on its own: turn that into onClose and let `open` do the closing.
+    // No onClose on <dialog>: its close event is queued, so after a signature it fired once the next request
+    // (key rotation's second card) had already reopened the dialog, and cancelled that request.
+    <dialog ref={ref} className="cb-modal" onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
       style={{ padding: 0, border: 0, background: "transparent", color: "inherit", maxWidth: "calc(100% - 32px)" }}>
       {body}
     </dialog>

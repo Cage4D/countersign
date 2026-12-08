@@ -35,6 +35,11 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
   const payoutOk = isAddress(payout, { strict: false });
   const sameAsAdmin = payoutOk && payout.toLowerCase() === admin.toLowerCase();
   const nameOk = name.trim().length > 0 && name.trim().length <= 80;
+  const missing = [
+    !nameOk && (name.trim() ? "keep the business name under 80 characters" : "add your business name"),
+    !payoutOk && "enter a valid payout address",
+    !card && "finish the key card (create or import it, download it and tick \u201cI saved my key card\u201d)",
+  ].filter(Boolean) as string[];
   const lowGas = gas.data !== undefined && gas.data.value < MIN_GAS;
 
   // After the tx is mined the indexer needs about a minute; poll /merchants/me.
@@ -90,7 +95,9 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
         <span className="cb-box__coord cb-coord">1 · BUSINESS</span>
         <div className="cb-field">
           <label htmlFor={ids.n}>Business name</label>
-          <input id={ids.n} className="cb-input" value={name} maxLength={80} onChange={e => setName(e.target.value)} disabled={busy} placeholder="Northwind Hosting" />
+          <input id={ids.n} className="cb-input" value={name} maxLength={80} onChange={e => setName(e.target.value)} disabled={busy} placeholder="e.g. Northwind Hosting"
+            aria-describedby={`${ids.n}-h`} />
+          <span id={`${ids.n}-h`} className="cb-field__hint">Customers see this on every plan and cheque.</span>
         </div>
         <div className="cb-field">
           <label htmlFor={ids.p}>Payout address</label>
@@ -122,7 +129,8 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
           {tx.hash && <TxLink hash={tx.hash} gas={tx.state === "mining" ? "pending" : tx.gasUsed} />}
         </div>
         {stage === "indexing" && <p className="cb-muted flex items-center gap-2" style={{ margin: 0 }} role="status"><Spinner />Mined. Waiting for Chequebook to index it (about a minute)…</p>}
-        {!card && <p className="cb-muted" style={{ margin: 0, fontSize: 13 }}>Finish the key card first: create or import it, download it and tick &ldquo;I saved my key card&rdquo;.</p>}
+        {/* Name what is still missing: Register was disabled by an empty name with nothing saying so. */}
+        {!busy && missing.length > 0 && <p className="cb-muted" style={{ margin: 0, fontSize: 13 }} role="status">To register: {missing.join("; ")}.</p>}
         {!!err && <RegisterError err={err} />}
       </section>
       {signer.dialog}

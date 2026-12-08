@@ -4,6 +4,7 @@ import { toHex, type Hex } from "viem";
 import { Button, ErrorCallout, KeyCard } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
+import { describeError } from "@/lib/errors.ts";
 import { downloadCard, keycard, KeyCardError, passphraseStrength } from "@/lib/keycard/client.ts";
 import type { KeyCardInfo } from "@/lib/keycard/types.ts";
 import { MIN_PASSPHRASE } from "@/lib/keycard/types.ts";
@@ -20,7 +21,8 @@ const CARD_ERRORS: Record<string, string> = {
 };
 export const cardErrorText = (e: unknown) => (e instanceof KeyCardError ? CARD_ERRORS[e.code] ?? "The key card couldn't be used. Try again." : null);
 
-type Phase = "form" | "working" | "testing" | "ready" | "failed";
+/** `untested`: the card exists but the self-test request itself failed (429, network), so it can be retried. */
+type Phase = "form" | "working" | "testing" | "ready" | "failed" | "untested";
 
 /**
  * Create or import an ML-DSA-65 key card (spec §6.2): passphrase → worker → self-test against the deployed
@@ -43,6 +45,8 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
   const [err, setErr] = useState<unknown>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [needDownload, setNeedDownload] = useState(false);
+  const [test, setTest] = useState<{ digest: Hex; sig: Hex } | null>(null);
   const ids = { p: useId(), p2: useId(), f: useId(), h: useId(), dl: useId() };
   /** Switching source clears a stale error; a click also puts the cursor in that form's first field. */
   const choose = (m: "create" | "import", focusField: boolean) => {
@@ -56,17 +60,35 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
   const go = async () => {
     setErr(null); setPhase("working");
     const testDigest = toHex(crypto.getRandomValues(new Uint8Array(32))) as Hex;
+    // `made`, not `card`: the state read here is from the render that started this call, so it is always null.
+    let made: KeyCardInfo | null = null;
     try {
       const r = mode === "create" ? await keycard.generate(pass, label, testDigest) : await keycard.import(file!, pass, label, testDigest);
+      made = r;
       setPass(""); setPass2("");
       setCard(r);
+      setTest({ digest: testDigest, sig: r.testSig! });
       await qc.invalidateQueries({ queryKey: mk.cards });
-      setPhase("testing");
-      const { ok } = await api<{ ok: boolean }>("/merchants/pq/self-test", { body: { pqPublicKey: r.publicKey, digest: testDigest, pqSig: r.testSig } });
-      setPhase(ok ? "ready" : "failed");
+      await selfTest(r.publicKey, testDigest, r.testSig!);
     } catch (e) {
-      setErr(e); setPhase(card ? "failed" : "form");
+      setErr(e); setPhase(made ? "untested" : "form");
     }
+  };
+
+  const selfTest = async (publicKey: Hex, digest: Hex, pqSig: Hex) => {
+    setPhase("testing");
+    const { ok } = await api<{ ok: boolean }>("/merchants/pq/self-test", { body: { pqPublicKey: publicKey, digest, pqSig } });
+    setPhase(ok ? "ready" : "failed");
+  };
+  const retryTest = async () => {
+    if (!card || !test) return;
+    setErr(null);
+    try { await selfTest(card.publicKey, test.digest, test.sig); } catch (e) { setErr(e); setPhase("untested"); }
+  };
+  /** A freshly created card that never passed is removed again; an imported one may be the merchant's real key. */
+  const startOver = async () => {
+    if (card && mode === "create") { await keycard.remove(card.pqKeyHash).catch(() => {}); await qc.invalidateQueries({ queryKey: mk.cards }); }
+    setCard(null); setTest(null); setErr(null); setDownloaded(false); setSaved(false); setNeedDownload(false); setPhase("form");
   };
 
   const ready = phase === "ready" && downloaded && saved;
@@ -82,7 +104,11 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
         {phase === "testing" && <p className="cb-muted flex items-center gap-2" style={{ margin: 0 }}><Spinner />Checking the key against the deployed verifier…</p>}
         {phase === "failed" && (
           <ErrorCallout message={<>The deployed verifier rejected this key&apos;s test signature. Generate a new key card.</>}
-            action={<Button size="sm" onClick={() => { setCard(null); setPhase("form"); }}>Start over</Button>} />
+            action={<Button size="sm" onClick={startOver}>Start over</Button>} />
+        )}
+        {phase === "untested" && (
+          <ErrorCallout message={<>We couldn&apos;t check this key against the deployed verifier. {describeError(err).message}</>}
+            action={<span className="flex flex-wrap gap-2"><Button size="sm" onClick={retryTest}>Check again</Button><Button size="sm" variant="ghost" onClick={startOver}>Start over</Button></span>} />
         )}
         {phase === "ready" && (
           <>
@@ -91,17 +117,17 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
               <Button onClick={() => { downloadCard(card); setDownloaded(true); }}>{downloaded ? "Download again" : "Download key card"}</Button>
               <span className="cb-muted" style={{ fontSize: 13 }}>Encrypted with your passphrase. Without it and this file, nobody (including you) can change your payout.</span>
             </div>
-            {/* Confirming only unlocks after a download, and says so: a silently disabled box read as broken. */}
+            {/* The box can't be ticked before a download, but it stays clickable and says why: a disabled box read as broken. */}
             <div className="flex flex-col gap-1">
               <label className="cb-check">
-                <input type="checkbox" checked={saved} disabled={!downloaded} aria-describedby={downloaded ? undefined : ids.dl}
-                  onChange={e => setSaved(e.target.checked)} /> I saved my key card somewhere safe
+                <input type="checkbox" checked={saved} aria-describedby={downloaded ? undefined : ids.dl}
+                  onChange={e => { if (!downloaded) { setNeedDownload(true); return; } setSaved(e.target.checked); }} /> I saved my key card somewhere safe
               </label>
-              {!downloaded && <span id={ids.dl} className="cb-field__hint">Download your key card first, then tick this.</span>}
+              {!downloaded && <span id={ids.dl} className={needDownload ? "cb-field__hint cb-field__hint--err" : "cb-field__hint"} role={needDownload ? "alert" : undefined}>Download your key card first, then tick this.</span>}
             </div>
           </>
         )}
-        {!!err && <ErrorCallout message={cardErrorText(err) ?? undefined} error={cardErrorText(err) ? undefined : err} />}
+        {!!err && phase !== "untested" && <ErrorCallout message={cardErrorText(err) ?? undefined} error={cardErrorText(err) ? undefined : err} />}
       </div>
     );
   }

@@ -82,6 +82,7 @@ function Cards({ me }: { me: Me }) {
   const cards = useKeyCards();
   const [importing, setImporting] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [imported, setImported] = useState<string | null>(null);
   const has = cards.data?.some(c => c.pqKeyHash.toLowerCase() === me.pqKeyHash.toLowerCase());
 
   return (
@@ -111,10 +112,12 @@ function Cards({ me }: { me: Me }) {
           </ul>
         )}
       <div className="flex flex-wrap gap-2">
-        {!importing && <Button onClick={() => setImporting(true)}>{has ? "Import another key card" : "Import your key card"}</Button>}
+        {!importing && <Button onClick={() => { setImported(null); setImporting(true); }}>{has ? "Import another key card" : "Import your key card"}</Button>}
         <Button variant="ghost" onClick={async () => { await keycard.lock(); setLocked(true); setTimeout(() => setLocked(false), 2000); }}>{locked ? "Locked" : "Lock now"}</Button>
       </div>
-      {importing && <KeyCardSetup label={me.name} mode="import" title="Import a key card" onReady={c => { if (c) setImporting(false); }} />}
+      {/* Say it worked: the setup used to vanish the moment the box was ticked, which read as nothing happening. */}
+      {imported && !importing && <p className="cb-muted" style={{ margin: 0 }} role="status">Key card {imported} imported. It&apos;s stored encrypted in this browser.</p>}
+      {importing && <KeyCardSetup label={me.name} mode="import" title="Import a key card" onReady={c => { if (c) { setImported(short44(c.pqKeyHash)); setImporting(false); } }} />}
     </section>
   );
 }

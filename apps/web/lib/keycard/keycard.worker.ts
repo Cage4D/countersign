@@ -6,7 +6,7 @@
  */
 import { mldsa65Keygen, mldsa65Sign } from "@chequebook/shared";
 import type { Hex } from "viem";
-import { assertPair, decryptCard, encryptCard, KcError, parseFile, toHex, zero } from "./core.ts";
+import { assertPair, decryptCard, encryptCard, KcError, parseFile, toHex, weakerKdf, zero } from "./core.ts";
 import { MIN_PASSPHRASE, UNLOCK_MS, type KeyCardErrorCode, type KeyCardFile, type KeyCardInfo, type WorkerRequest } from "./types.ts";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -72,7 +72,8 @@ async function handle(r: WorkerRequest): Promise<unknown> {
         let card: KeyCardFile;
         if (p.kind === "encrypted") {
           sk = await decryptCard(p.card, r.passphrase);
-          card = p.card;
+          // Never keep weaker scrypt settings than a new card gets (spec §6.2: N=2^17, r=8, p=1).
+          card = weakerKdf(p.card.kdf) ? await encryptCard(sk, p.card.publicKey, r.passphrase, p.card.label || r.label || "Imported key card") : p.card;
         } else {
           sk = p.sk;
           card = await encryptCard(sk, p.publicKey, r.passphrase, r.label ?? p.label ?? "Imported key card");
