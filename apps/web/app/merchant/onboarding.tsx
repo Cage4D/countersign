@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useId, useState } from "react";
 import { useBalance } from "wagmi";
-import { getAddress, isAddress, parseEther, type Hex } from "viem";
+import { formatEther, getAddress, isAddress, parseEther, type Hex } from "viem";
 import { zPrepareRegister } from "@chequebook/shared";
-import { Button, ErrorCallout, NoticeBanner, SealBadge, TxLink } from "@/components/index.ts";
+import { Button, ErrorCallout, NoticeBanner, ONBOARDING, SealBadge, StepTracker, TxLink } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
 import { describeError } from "@/lib/errors.ts";
@@ -41,6 +41,13 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
     !card && "finish the key card (create or import it, download it and tick \u201cI saved my key card\u201d)",
   ].filter(Boolean) as string[];
   const lowGas = gas.data !== undefined && gas.data.value < MIN_GAS;
+  // One active step at a time: the first one not yet done. Later steps wait (inert) until it is.
+  const step = !nameOk || !payoutOk ? 0 : !card ? 1 : 2;
+  const section = (i: number) => ({
+    className: i > step ? "cb-box cb-onboard__later flex flex-col gap-4" : "cb-box flex flex-col gap-4",
+    inert: i > step || undefined,
+    "aria-current": i === step ? ("step" as const) : undefined,
+  });
 
   // After the tx is mined the indexer needs about a minute; poll /merchants/me.
   useEffect(() => {
@@ -91,7 +98,8 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="cb-box flex flex-col gap-4">
+      <StepTracker row label="Registration steps" steps={ONBOARDING} current={step} working={busy} />
+      <section {...section(0)} aria-label="Step 1: business">
         <span className="cb-box__coord cb-coord">1 · BUSINESS</span>
         <div className="cb-field">
           <label htmlFor={ids.n}>Business name</label>
@@ -109,15 +117,20 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
         </div>
       </section>
 
-      <section className="cb-box flex flex-col gap-4">
+      <section {...section(1)} aria-label="Step 2: key card">
         <span className="cb-box__coord cb-coord">2 · KEY CARD</span>
+        {step < 1 && <p className="cb-muted" style={{ margin: 0 }}>Add your business name and payout address first.</p>}
         <KeyCardSetup label={name.trim() || "Merchant"} onReady={setCard} />
       </section>
 
-      <section className="cb-box flex flex-col gap-4">
+      <section {...section(2)} aria-label="Step 3: register">
         <span className="cb-box__coord cb-coord">3 · REGISTER</span>
         <p className="cb-muted" style={{ margin: 0 }}>
           Your key card signs the registration, then your wallet sends it (about 4.0M gas; the post-quantum check runs on-chain).
+        </p>
+        {/* Spec §6.3 step 6: say what the transaction needs before asking for it. */}
+        <p className="cb-muted" style={{ margin: 0, fontSize: 13 }} data-testid="register-gas">
+          Gas: about 0.005 tQDAY{gas.data !== undefined && <> · your wallet has <span className="t-mono-data">{Number(formatEther(gas.data.value)).toFixed(4)}</span> tQDAY</>}.
         </p>
         {lowGas && (
           <ErrorCallout tone="neutral" message={<>Your wallet has under 0.005 tQDAY for gas. {config.data?.demoMode ? "The demo faucet sends 0.01 tQDAY once per address." : "Top it up first."}</>}
@@ -128,7 +141,11 @@ export function Onboarding({ admin }: { admin: `0x${string}` }) {
           <Button variant="primary" onClick={register} busy={busy} disabled={!card || !nameOk || !payoutOk || busy}>{label}</Button>
           {tx.hash && <TxLink hash={tx.hash} gas={tx.state === "mining" ? "pending" : tx.gasUsed} />}
         </div>
-        {stage === "indexing" && <p className="cb-muted flex items-center gap-2" style={{ margin: 0 }} role="status"><Spinner />Mined. Waiting for Chequebook to index it (about a minute)…</p>}
+        {stage === "indexing" && (
+          <p className="cb-muted flex items-center gap-2" style={{ margin: 0 }} role="status">
+            <Spinner />Registered on-chain. Waiting for the indexer (about 1 min); this page moves on by itself.
+          </p>
+        )}
         {/* Name what is still missing: Register was disabled by an empty name with nothing saying so. */}
         {!busy && missing.length > 0 && <p className="cb-muted" style={{ margin: 0, fontSize: 13 }} role="status">To register: {missing.join("; ")}.</p>}
         {!!err && <RegisterError err={err} />}

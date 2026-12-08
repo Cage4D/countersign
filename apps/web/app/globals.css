@@ -382,3 +382,10 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 .cb-seg--fit[data-more="end"] { mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
 .cb-seg--fit[data-more="start"] { mask-image: linear-gradient(90deg, transparent, #000 56px); }
 .cb-seg--fit[data-more="start end"] { mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+
+/* Merchant onboarding (FE-6): a flat horizontal step strip, and later steps waiting (inert) until the current one is done. */
+.cb-steps--row { flex-direction: row; flex-wrap: wrap; }
+.cb-steps--row .cb-step { min-width: 0; height: 40px; font-size: 15px; transform: none; filter: none; }
+.cb-steps--row .cb-step[data-state=next], .cb-steps--row .cb-step[data-state=later] { opacity: .6; }
+.cb-steps--row .cb-step[data-state=current] .cb-icon { color: var(--seal); }
+.cb-onboard__later { opacity: .45; }

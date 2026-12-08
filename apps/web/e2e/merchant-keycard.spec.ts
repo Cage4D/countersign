@@ -14,6 +14,15 @@ test("key card source switch, then create a card", async ({ page }) => {
   await page.getByRole("button", { name: "Connect wallet" }).first().click();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
+  // Onboarding is one step at a time: Business first; the key card and register steps wait (inert) until it's done.
+  const steps = page.getByRole("list", { name: "Registration steps" });
+  await expect(steps.locator("[aria-current=step]")).toHaveText(/Business/, { timeout: 20_000 });
+  await expect(page.getByRole("region", { name: "Step 2: key card" })).toHaveAttribute("inert", "");
+  await page.getByLabel("Business name").fill("E2E Test Shop");
+  await expect(steps.locator("[aria-current=step]")).toHaveText(/Key card/);
+  await expect(page.getByRole("region", { name: "Step 2: key card" })).not.toHaveAttribute("inert", "");
+  await expect(page.getByRole("region", { name: "Step 3: register" })).toHaveAttribute("inert", "");
+
   const create = page.getByRole("radio", { name: "Create new" });
   const imp = page.getByRole("radio", { name: "Import a file" });
   await expect(create).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
@@ -49,7 +58,6 @@ test("key card source switch, then create a card", async ({ page }) => {
   const saved = page.getByRole("checkbox", { name: "I saved my key card somewhere safe" });
   const hint = page.getByText("Download your key card first, then tick this.");
   const register = page.getByRole("button", { name: "Seal payout and register" });
-  await page.getByLabel("Business name").fill("E2E Test Shop");
   await expect(saved).toBeEnabled();
   await page.getByText("I saved my key card somewhere safe").click();
   await expect(saved).not.toBeChecked();
@@ -67,4 +75,8 @@ test("key card source switch, then create a card", async ({ page }) => {
   await page.getByText("I saved my key card somewhere safe").click(); // the text, not the box: the whole label ticks it
   await expect(saved).toBeChecked();
   await expect(register).toBeEnabled();
+  await expect(steps.locator("[aria-current=step]")).toHaveText(/Register/);
+  // Before the transaction: what it needs, and the faucet hint for this fresh (empty) wallet.
+  await expect(page.getByTestId("register-gas")).toHaveText("Gas: about 0.005 tQDAY · your wallet has 0.0000 tQDAY.");
+  await expect(page.getByText("Your wallet has under 0.005 tQDAY for gas.")).toBeVisible();
 });
