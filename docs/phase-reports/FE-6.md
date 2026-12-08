@@ -1,6 +1,6 @@
 # Phase Report: FE-6 Fix list, agent as payer
 
-**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. Four items wait on you (below): the merchant e2e (8), sign out everywhere (11), the `ALLOW_LOCAL_SIWE` flag (13) and deploying the agent wallet (14).
+**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. Three items wait on you (below): the merchant e2e (8), the `ALLOW_LOCAL_SIWE` flag (13) and deploying the agent wallet (14). Sign out everywhere (11) was built after you approved the design.
 
 ## Checks
 | Check | Result |
@@ -53,17 +53,17 @@ Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f3611
 | # | Item | What's needed |
 |---|---|---|
 | 8 | Merchant flow e2e | How to provide a test merchant and a funded test admin key through env (never committed). Nothing built yet beyond the key-card tick spec |
-| 11 | Sign out everywhere | Your OK on the design below before I change the API |
 | 13 | `ALLOW_LOCAL_SIWE` | Done on branch `fe6-allow-local-siwe` (`4e69166`), not merged: localhost SIWE is accepted only when the flag is on (default off). Merging it without setting `ALLOW_LOCAL_SIWE=true` on chequebook-api in Vercel would stop local sign-in against the deployed API. Needs your OK to change the Vercel env |
 | 14 | Deploy `AgentWallet` on Aevum | Your OK to deploy (one transaction from an owner key, ~1.2M gas), then fund it with a little tUSD8 and the agent with tQDAY |
 
-### Proposed design for 11 (not implemented)
+### P4, item 11: sign out everywhere (`72036d7`, built as approved)
 - **Store.** A new table `SessionEpoch { admin (lowercase address, primary key), epoch Int default 0, updatedAt }`. Keyed by admin address rather than on `Merchant`, because an admin who hasn't registered yet has a session but no merchant row. Additive migration, no backfill.
 - **Issue.** `issueSession(address)` reads the admin's epoch (0 if none) and puts it in the JWT as `ep` next to `sub`.
 - **Check.** `AuthGuard`, after verifying the JWT, reads the admin's current epoch (one primary-key read per authenticated request) and answers `401 SESSION_REVOKED` if `ep` is lower. Tokens issued before the deploy have no `ep` and count as 0, so they keep working until that admin's first "sign out everywhere".
 - **Endpoint.** `POST /v1/auth/logout-all` (behind `AuthGuard`): increments the epoch (upsert), clears this browser's cookie, returns 204. Every other session for that admin fails on its next request.
-- **UI.** `/merchant/settings`: a "Sign out everywhere" `Button` with one line of copy ("Ends every signed-in session for this wallet, including this one"). On success it goes to the sign-in prompt; other tabs land there on their next 401.
-- **Tests.** A pure test of the epoch comparison; a backend test (two SIWE sessions, `logout-all` from one, both then 401, a fresh sign-in works); an e2e with the API mocked for the button.
+- **UI.** `/merchant/settings` has a Sessions box: "Sign out everywhere", then a confirmation ("Yes, sign out everywhere" / "Keep me signed in"). On success it locks the key card and returns to the sign-in prompt; other tabs land there on their next 401.
+- **Tests.** 3 pure tests of the epoch rule; a backend test on the Aevum fork (two sessions for the admin and one for another wallet; `logout-all` from one ends both of the admin's, including the old token sent by hand as a Bearer, leaves the other wallet's alone, and a fresh sign-in works); 3 e2e tests (cancel sends nothing, a failed request leaves you signed in, confirming returns to the sign-in prompt). Removing the guard's epoch check fails the backend test (200 instead of 401); dropping the `me` query instead of resetting it fails the e2e.
+- **Live.** Deployed: the production build applied the migration, and `POST /v1/auth/logout-all` answers 401 without a session.
 
 ## Skipped
 - The pitch video (out of scope).
