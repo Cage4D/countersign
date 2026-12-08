@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Hex, TypedDataDefinition } from "viem";
 
-const RPC = "https://rpc-test.qday.info";
+const AEVUM_RPC = "https://rpc-test.qday.info";
 
 /** uint/int fields arrive as decimal strings in the JSON the dapp sends; viem wants bigints. */
 function reviveTyped(json: string): TypedDataDefinition {
@@ -21,9 +21,12 @@ function reviveTyped(json: string): TypedDataDefinition {
 /**
  * A minimal EIP-1193 wallet for e2e: a fresh viem local account (or E2E_PAYER_KEY) that signs in Node.
  * Reads go to the Aevum RPC. It can sign typed data and messages; it never sends transactions.
+ * With `fork` (a local anvil fork started with --auto-impersonate, see merchant-fork.ts), reads go there instead and
+ * transactions are sent there, never to Aevum.
  */
-export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER_KEY as Hex) ?? generatePrivateKey()) {
+export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER_KEY as Hex) ?? generatePrivateKey(), opts: { fork?: string } = {}) {
   const account = privateKeyToAccount(key);
+  const RPC = opts.fork ?? AEVUM_RPC;
   await page.exposeFunction("__cbSignTyped", (json: string) => account.signTypedData(reviveTyped(json)));
   await page.exposeFunction("__cbSignMessage", (msg: Hex) => account.signMessage({ message: { raw: msg } }));
   await page.exposeFunction("__cbRpc", async (method: string, params: unknown[]) => {
@@ -31,7 +34,7 @@ export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER
     if (r.error) throw new Error(r.error.message);
     return r.result;
   });
-  await page.addInitScript((address: string) => {
+  await page.addInitScript(({ address, fork }: { address: string; fork: boolean }) => {
     const w = window as unknown as Record<string, any>;
     const listeners: Record<string, ((...a: unknown[]) => void)[]> = {};
     w.ethereum = {
@@ -47,11 +50,13 @@ export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER
           case "wallet_requestPermissions": case "wallet_getPermissions": return [{ parentCapability: "eth_accounts" }];
           case "eth_signTypedData_v4": return w.__cbSignTyped(typeof params[1] === "string" ? params[1] : JSON.stringify(params[1]));
           case "personal_sign": return w.__cbSignMessage(params[0]);
-          case "eth_sendTransaction": throw Object.assign(new Error("e2e wallet doesn't send transactions"), { code: 4200 });
+          case "eth_sendTransaction":
+            if (!fork) throw Object.assign(new Error("e2e wallet doesn't send transactions"), { code: 4200 });
+            return w.__cbRpc(method, params);
           default: return w.__cbRpc(method, params);
         }
       },
     };
-  }, account.address);
+  }, { address: account.address, fork: !!opts.fork });
   return account;
 }

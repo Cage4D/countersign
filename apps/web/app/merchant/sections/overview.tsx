@@ -114,7 +114,7 @@ function Books() {
     <section className="flex flex-col gap-3" aria-label="Cheque books">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="t-heading" style={{ margin: 0 }}>Cheque books</h2>
-        <a className="cb-btn cb-btn--sm cb-btn--ghost" href="/v1/merchants/me/events.csv" download>Download CSV</a>
+        <a className="cb-btn cb-btn--sm cb-btn--ghost" href="/v1/merchants/me/events.csv" download="chequebook-events.csv">Download CSV</a>
       </div>
       {q.isPending ? <p className="cb-muted flex items-center gap-2"><Spinner />Loading…</p>
         : q.error ? <ErrorCallout error={q.error} />
