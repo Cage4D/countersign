@@ -10,20 +10,25 @@ import { Stage } from "./Stage.tsx";
 /**
  * "The seal sets": the home hero. Plays once when it first scrolls into view, then holds still.
  *   0–900ms     the cheque stack fans out (big cheque in front, two ghost minis behind); the MICR resolves left to right
- *   900–1800ms  a hairline draws from "Pay to" to the payout address
- *   1800–3200ms the key card's lattice (the exact dots of its pqKeyHash) resolves out of a soft blur
- *   3200–3700ms a seal-blue ring closes round the end of the route; the seal badge fades in
+ *   450–1000ms  the key card and the payout chip rise into place
+ *   850–1650ms  a hairline draws from "Pay to" to the payout address
+ *   1350–2450ms the key card's lattice (the exact dots of its pqKeyHash) resolves out of a soft blur
+ *   2150–2800ms a seal-blue ring closes round the end of the route; the seal badge fades in
+ * Every beat starts before the one before it has settled, so something is always moving until the end.
  * Reduced motion: the final frame, faded in over 200ms. Hidden tab: paused.
  */
 
-const T = { fan: [0, 900], micr: [350, 900], route: [900, 1800], chip: [1450, 1800], key: [1700, 2000], lattice: [1800, 3200], ring: [3200, 3600], badge: [3420, 3700] } as const;
-const END = 3700;
+export const T = { fan: [0, 900], micr: [350, 900], key: [450, 1000], chip: [650, 1000], route: [850, 1650], lattice: [1350, 2450], ring: [2150, 2650], badge: [2400, 2800] } as const;
+export const END = 2800;
+/** How much of the timeline runs as CSS before hydration (styles/sealsets-fan.css): the fan, the key card and the chip. */
+const CSS_END = 1000;
 /** Any fixed instant: the server and the first client render build the sample cheques from it (dates hidden). */
 const FIRST_BASE = 1_800_000_000_000;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const span = (t: number, [a, b]: readonly [number, number]) => clamp01((t - a) / (b - a));
 const outCubic = (x: number) => 1 - Math.pow(1 - x, 3);
+const outQuad = (x: number) => 1 - (1 - x) * (1 - x);
 const inOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 /** Ease-out with a soft settle (a small overshoot). */
 const settle = (x: number) => { const s = 1.1; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
@@ -98,11 +103,9 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     if (!f) return;
     paintDots(f.c, latticeDots(hash.current, f.w, f.h));
     const hz = keyHaze.current && fitCanvas(keyHaze.current);
-    if (hz) {
-      hz.c.filter = "blur(3px)"; // one blur pass of the finished dots (browsers without ctx.filter get a sharp copy)
-      hz.c.drawImage(cv, 0, 0, hz.w, hz.h);
-      hz.c.filter = "none";
-    }
+    // The haze is the same dots drawn wide and faint: it reads as a blur without a canvas filter, which costs Firefox a
+    // long frame right as the timeline takes over.
+    if (hz) paintDots(hz.c, latticeDots(hash.current, hz.w, hz.h).map(d => ({ ...d, r: d.r * 2.6, a: d.a * 0.45 })));
     drawn.current = true;
   }, []);
 
@@ -147,7 +150,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     if (keyCanvas.current) {
       // The dots resolve out of a soft blur: the blurred copy fades in first, the sharp lattice over it, both
       // settling from a slight scale. Opacity and transform only, so both browsers keep it on the compositor.
-      const p = outCubic(span(t, T.lattice));
+      const p = outQuad(span(t, T.lattice)); // a gentler tail than outCubic, which read as a stop
       if (p > 0 && !drawn.current) drawLattice();
       const tf = p >= 1 ? "" : `scale(${lerp(1.04, 1, p).toFixed(4)})`;
       keyCanvas.current.style.opacity = String(p);
@@ -186,9 +189,9 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     // The hand-over point is kept in a ref: Strict Mode runs this effect twice, and by the second run the CSS is gone.
     const css = run === 0 && !reduce
       ? cheque.current?.getAnimations?.().find(a => (a as CSSAnimation).animationName === "cb-sets-cheque") : undefined;
-    if (css) handover.current = { played: Math.min(Number(css.currentTime) || 0, T.fan[1]), at: frameClock() };
+    if (css) handover.current = { played: Math.min(Number(css.currentTime) || 0, CSS_END), at: frameClock() };
     const h = run === 0 && !reduce ? handover.current : null;
-    const played = h ? Math.min(h.played + (frameClock() - h.at), T.fan[1]) : 0;
+    const played = h ? Math.min(h.played + (frameClock() - h.at), CSS_END) : 0;
     s.classList.add("is-js");
     drawn.current = false;
     geo.current = measure();
