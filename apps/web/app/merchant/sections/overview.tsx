@@ -32,12 +32,13 @@ function Profile({ me }: { me: Me }) {
     <section className="cb-box flex flex-col gap-4">
       <span className="cb-box__coord cb-coord">PROFILE · MERCHANT {me.id}</span>
       <NameEditor me={me} />
-      <dl className="grid gap-3" style={{ gridTemplateColumns: "max-content 1fr", margin: 0, alignItems: "center" }}>
+      <dl className="grid gap-3" style={{ gridTemplateColumns: "max-content minmax(0, 1fr)", margin: 0, alignItems: "center" }}>
         <dt className="cb-muted">Admin</dt><dd style={{ margin: 0 }}><AddressChip address={me.admin} label="admin address" /></dd>
         <dt className="cb-muted">Payout</dt><dd style={{ margin: 0 }}><AddressChip address={me.payout} label="payout address" /></dd>
         <dt className="cb-muted">Key</dt>
         <dd style={{ margin: 0 }} className="flex flex-wrap items-center gap-2">
-          <SealBadge pqKeyHash={me.pqKeyHash} sealTxUrl={me.sealTxUrl} merchantName={me.name} routeDelaySec={config.data?.routeDelay} />
+          {/* The fingerprint sits beside the badge, not inside it: inside, the pill overflowed a phone screen. */}
+          <SealBadge sealTxUrl={me.sealTxUrl} merchantName={me.name} routeDelaySec={config.data?.routeDelay} />
           <span className="cb-mono cb-muted" style={{ fontSize: 13 }}>{short44(me.pqKeyHash)}</span>
         </dd>
         {me.sealTx && <><dt className="cb-muted">Sealed in</dt><dd style={{ margin: 0 }}><TxLink hash={me.sealTx} href={me.sealTxUrl} /></dd></>}

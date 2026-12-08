@@ -1,5 +1,5 @@
 "use client";
-import { DrillPanel, ErrorCallout } from "@/components/index.ts";
+import { Button, DrillPanel, ErrorCallout } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { useDrill } from "@/lib/drill.ts";
 import { useApiConfig } from "@/lib/queries.ts";
@@ -17,6 +17,8 @@ export function DrillView() {
         </p>
       </header>
       {config.isPending ? <p className="cb-muted flex items-center gap-2"><Spinner />Loading…</p>
+        // A failed /config (often a 429) is not "this isn't the demo": say what happened and offer a retry.
+        : config.isError ? <ErrorCallout error={config.error} action={<Button size="sm" busy={config.isFetching} onClick={() => config.refetch()}>Try again</Button>} />
         : !config.data?.demoMode ? <ErrorCallout tone="neutral" message="The drill runs only on the demo deployment." />
         : <div><DrillPanel state={drill.state} onRun={drill.run} /></div>}
     </div>

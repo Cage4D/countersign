@@ -21,7 +21,7 @@ export function errorCopy(code: string, ctx: { status?: string; message?: string
     case "CANCEL_NOT_ALLOWED": return e(`This cheque already moved on${ctx.status ? ` (it's ${ctx.status.toLowerCase().replace(/_/g, " ")})` : ""}. Refreshing.`, "refresh", "neutral");
     case "UNAUTHORIZED": return e("Please sign in again.", "sign-in", "neutral");
     case "NOT_MERCHANT": return e("This wallet hasn't registered a merchant yet.", "onboarding", "neutral");
-    case "INVALID_PQ_SIGNATURE": return e("That key card doesn't belong to this merchant. Compare fingerprints.");
+    case "INVALID_PQ_SIGNATURE": return e("Your key card's signature wasn't accepted. Check it's the card with your merchant's fingerprint, then try again.", "retry");
     case "PQ_DEADLINE": return e("That request expired. Preparing a fresh one…", "prepare-again", "neutral");
     case "NO_PENDING_CHANGE": return e("There's no pending payout change.", undefined, "neutral");
     case "CONFLICT": return e("Another change is still being confirmed. Try again in a moment.", "retry", "neutral");

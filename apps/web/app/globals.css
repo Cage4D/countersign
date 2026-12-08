@@ -369,3 +369,16 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 /* A checkbox that can't be ticked yet looks it (key card: "I saved my key card" before the download). */
 .cb-check:has(input:disabled) { color: var(--ink-3); cursor: not-allowed; }
 .cb-check input:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Notices on a phone: the action gets its own row. Beside the text it squeezed the text to one word per line
+   and pushed the button ("Cancel my remaining cheques") off the screen. */
+@media (max-width: 599px) {
+  .cb-notice { grid-template-columns: auto minmax(0, 1fr); }
+  .cb-notice > :last-child { grid-column: 1 / -1; justify-self: start; }
+  .cb-notice > :last-child:empty { display: none; }
+}
+
+/* Section tabs that scroll sideways on a phone: fade the edge that has more tabs past it. */
+.cb-seg--fit[data-more="end"] { mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.cb-seg--fit[data-more="start"] { mask-image: linear-gradient(90deg, transparent, #000 56px); }
+.cb-seg--fit[data-more="start end"] { mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }

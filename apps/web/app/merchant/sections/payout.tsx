@@ -96,12 +96,21 @@ function ChangePayout({ me, card }: { me: Me; card: KeyCardInfo }) {
   const doSign = async () => {
     if (!prep) return;
     setErr(null); setStep("signing");
+    const attempt = async (p: Prepared) => {
+      const sig = await signer.sign(card.pqKeyHash, p.digest, <>Schedule your payout to change to <span className="cb-mono">{short44(addr)}</span>.</>);
+      return api<{ relayerTx: RelayerTx }>("/merchants/me/payout-change", { body: zPayoutChange.parse({ newPayout: getAddress(addr), deadline: Number(p.deadline), pqSig: sig }) });
+    };
     try {
-      const sig = await signer.sign(card.pqKeyHash, prep.digest, <>Schedule your payout to change to <span className="cb-mono">{short44(addr)}</span>.</>);
-      const r = await api<{ relayerTx: RelayerTx }>("/merchants/me/payout-change", { body: zPayoutChange.parse({ newPayout: getAddress(addr), deadline: Number(prep.deadline), pqSig: sig }) });
+      let r: { relayerTx: RelayerTx };
+      // An expired request is prepared again and signed again once, by itself, as cancelling a change does.
+      try { r = await attempt(prep); } catch (e) {
+        if (!isApiError(e, "PQ_DEADLINE")) throw e;
+        const fresh = await prepare({ action: "SCHEDULE_PAYOUT", params: { newPayout: getAddress(addr) } });
+        setPrep(fresh);
+        r = await attempt(fresh);
+      }
       setTx(r.relayerTx); setStep("sent");
     } catch (e) {
-      if (isApiError(e, "PQ_DEADLINE")) { await doPrepare(); setErr(e); return; }
       setErr(e); setStep("confirm");
     }
   };
@@ -198,7 +207,7 @@ function Rotate({ me, card }: { me: Me; card: KeyCardInfo }) {
   const rotate = async () => {
     if (!next) return;
     setErr(null);
-    try {
+    const attempt = async () => {
       setBusy("Preparing…");
       const p = await prepare({ action: "ROTATE_KEY", params: { newPqPublicKey: next.publicKey } });
       setBusy("Old key card…");
@@ -206,7 +215,11 @@ function Rotate({ me, card }: { me: Me; card: KeyCardInfo }) {
       setBusy("New key card…");
       const sigNew = await signer.sign(next.pqKeyHash, p.digest, <>Step 2 of 2: your <b>new</b> key card proves you hold it.</>);
       setBusy("Submitting…");
-      const r = await api<{ relayerTx: RelayerTx }>("/merchants/me/pq/rotate", { body: zRotateKey.parse({ newPqPublicKey: next.publicKey, deadline: Number(p.deadline), sigOld, sigNew }) });
+      return api<{ relayerTx: RelayerTx }>("/merchants/me/pq/rotate", { body: zRotateKey.parse({ newPqPublicKey: next.publicKey, deadline: Number(p.deadline), sigOld, sigNew }) });
+    };
+    try {
+      // Same rule as every PQ action: an expired request is prepared and signed again once.
+      const r = await attempt().catch(e => { if (isApiError(e, "PQ_DEADLINE")) return attempt(); throw e; });
       setTx(r.relayerTx);
     } catch (e) { setErr(e); } finally { setBusy(null); }
   };

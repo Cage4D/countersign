@@ -79,6 +79,23 @@ function SectionNav({ section }: { section: Section }) {
     return () => { ro.disconnect(); cancelAnimationFrame(r); };
   }, [section]);
 
+  // On a phone the tabs scroll sideways: keep the current one in view, and fade whichever edge has more tabs
+  // past it (data-more), so "Settings" off to the right is visibly there.
+  useEffect(() => {
+    const t = track.current;
+    if (!t) return;
+    const a = t.querySelector<HTMLElement>('[aria-current="page"]');
+    if (a && (a.offsetLeft < t.scrollLeft || a.offsetLeft + a.offsetWidth > t.scrollLeft + t.clientWidth)) t.scrollLeft = a.offsetLeft - 8;
+    const mark = () => {
+      const more = [t.scrollLeft > 1 && "start", t.scrollLeft + t.clientWidth < t.scrollWidth - 1 && "end"].filter(Boolean).join(" ");
+      if (more) t.dataset.more = more; else delete t.dataset.more;
+    };
+    mark();
+    t.addEventListener("scroll", mark, { passive: true });
+    window.addEventListener("resize", mark);
+    return () => { t.removeEventListener("scroll", mark); window.removeEventListener("resize", mark); };
+  }, [section]);
+
   return (
     <div ref={track} className="cb-seg cb-seg--fit">
       <span ref={pill} className="cb-seg__pill" aria-hidden="true" />
