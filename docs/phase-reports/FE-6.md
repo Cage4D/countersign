@@ -1,6 +1,6 @@
 # Phase Report: FE-6 Fix list, agent as payer
 
-**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. One item waits on you (below): the merchant e2e (8). The agent wallet (14) is deployed on Aevum, not yet funded. Sign out everywhere (11) was built after you approved the design, and the `ALLOW_LOCAL_SIWE` flag (13) is merged with the Vercel variable set.
+**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. One item waits on you (below): the merchant e2e (8). The agent wallet (14) is deployed on Aevum and has paid a plan: an agent wrote a 3-cheque book and all three were cashed. The home page now has a section on it. Sign out everywhere (11) was built after you approved the design, and the `ALLOW_LOCAL_SIWE` flag (13) is merged with the Vercel variable set.
 
 ## Checks
 | Check | Result |
@@ -45,8 +45,10 @@
    - An ERC-1271 wallet holds the tUSD8. The owner sets an agent key, a per-cheque cap and a lifetime cap. The agent writes a cheque book through the normal API, after approving the cheques on the wallet, which builds each digest itself (`to` fixed to the registry) and enforces both caps.
    - `isValidSignature` accepts only an approved digest signed by the current agent, so `revoke()` (or `setAgent`) voids every outstanding cheque at once. Cancels go through `registry.cancel` and give the amount back to the cap.
    - 16 forge tests; removing any of the approval check, either cap, the agent-signature check or the cancel refund fails at least one.
-   - **Deployed** at `0x3D8B23FB93Ff1dd571cba4592B85e858467b6B70` (tx `0xa2fd…9403`, 1,006,047 gas). Owner, agent, token, registry and both caps read back as set, and the runtime code is byte-identical to the build of the committed source. Not funded.
+   - **Deployed** at `0x3D8B23FB93Ff1dd571cba4592B85e858467b6B70` (tx `0xa2fd…9403`, 1,006,047 gas). Owner, agent, token, registry and both caps read back as set, and the runtime code is byte-identical to the build of the committed source.
    - End to end on an anvil fork of Aevum (no transactions on the real chain): the script deployed a wallet, approved and signed a 3-cheque book for plan 1, verified it as the API does, and the deployed registry with the real tUSD8 **cashed cheque 0** into Northwind's payout. After `revoke()`, cheque 1 reverted `BadChequeSignature`. The script refuses any chain but 44005, a key that isn't the wallet's agent, and a book over the cap.
+   - **Live run** (you approved funding from the deployer and the faucet). The wallet got 1.5 tUSD8 (0.99 from the deployer `0xadaa…7b26`, 0.51 from the faucet `0x7821…848d`) and the agent 0.002 tQDAY for gas (`0x77c9…d4d2`). `agent-payer pay 1` approved a 3-cheque book for Northwind · Starter (`0xae3a…d83d`, 204,991 gas) and posted it: book `cmxe7e8kh000007le4hn5ifge`. The relayer cashed all three on schedule (`0x8796…24c6`, `0x0a79…8e11`, `0x5110…338b`). The wallet's 1.5 tUSD8 cap is fully used and its balance is 0.
+   - **Home page** (`agent-section.tsx`). A section after "How it works": what an agent gets (limits enforced on-chain, the same book a person writes, one call stops it), a box with the live run (wallet, caps, approval, 3 of 3 cashed, a link to the book), and a link to INTEGRATION.md §8. Server-rendered, no requests. `e2e/home-agent.spec.ts` checks the section and its links, checks its numbers against the live book, and opens the book; it fails when the section is removed.
 
 Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f36117`) came from the parallel session working in this checkout.
 
@@ -54,7 +56,7 @@ Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f3611
 | # | Item | What's needed |
 |---|---|---|
 | 8 | Merchant flow e2e | How to provide a test merchant and a funded test admin key through env (never committed). Nothing built yet beyond the key-card tick spec |
-| 14 | Fund the deployed `AgentWallet` | Optional, to run a live agent payment: a little tUSD8 to the wallet and ~0.001 tQDAY to the agent for its approval transaction. Nothing has been sent |
+| — | Demo faucet | Funding the agent wallet took 0.51 tUSD8 from the faucet, which holds 0.69 now: about one more public claim. Top it up before the next demo |
 
 ### P4, item 13: `ALLOW_LOCAL_SIWE` (`6c2b63f`)
 - The API accepts a localhost / 127.0.0.1 / [::1] SIWE domain only when `ALLOW_LOCAL_SIWE` is on (default off), and its error lists localhost only then. 5 tests, 2 of which fail on the old code.

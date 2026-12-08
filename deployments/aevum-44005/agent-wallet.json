@@ -13,5 +13,27 @@
   "perChequeCap": "500000",
   "totalCap": "1500000",
   "runtimeMatchesBuild": "byte-identical to forge build of the committed source, immutables masked (checked 2026-12-08)",
-  "funded": false
+  "funded": true,
+  "funding": {
+    "tusd8": "1500000",
+    "tusd8Txs": [
+      "0xadaa3c31bc0cda56d21a1d6a6a0b46c010c27fab98683c30da46269beac27b26",
+      "0x7821016942b0e219277f9a841da862d9bb279720d2bc6e8d8816805b7aa3848d"
+    ],
+    "agentGasTx": "0x77c93d04433e3c4bf41654fbae83bec8d10f4dc190cda1297de5225aa53dd4d2"
+  },
+  "liveRun": {
+    "date": "2026-12-08",
+    "planId": 1,
+    "book": "cmxe7e8kh000007le4hn5ifge",
+    "approveTx": "0xae3a7f41e1230fc11611f6e2282ac5bdf9ff5f7598b0dcc2701d5cd6d2d8d83d",
+    "approveBlock": 5168238,
+    "approveGasUsed": 204991,
+    "cashTxs": [
+      "0x879615531e87a8a6881652769ec863a9619b777c97c27bb5178ef38ffeb524c6",
+      "0x0a7919d7e6740c7c6cfc91f2d580e3071f4e4cbc5319eed8652b0b4d593e8a11",
+      "0x5110643804ad7542ae7a775d971f7363ea17bfc91e84d6bb0d79d123263b338b"
+    ],
+    "result": "3 of 3 cashed into Northwind Hosting's payout; the wallet's 1.5 tUSD8 total cap is now fully committed and its balance is 0"
+  }
 }
