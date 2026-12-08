@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, HttpCode, Post, Req, Res, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { randomBytes } from "node:crypto";
 import { parseSiweMessage } from "viem/siwe";
@@ -6,7 +6,7 @@ import { zSiweVerify } from "@chequebook/shared";
 import { AppError, db, env, pub } from "@chequebook/jobs";
 import { parse } from "../common/http.ts";
 import { RateLimit } from "../common/rate-limit.ts";
-import { clearSessionCookie, issueSession, setSessionCookie } from "../common/auth.ts";
+import { Admin, AuthGuard, bumpSessionEpoch, clearSessionCookie, issueSession, setSessionCookie } from "../common/auth.ts";
 import { merchantIdOf } from "../services/lookup.ts";
 import { siweDomainAllowed, siweDomainHint } from "../common/siwe-domain.ts";
 
@@ -48,6 +48,17 @@ export class AuthController {
   @Post("logout")
   @HttpCode(200)
   logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    clearSessionCookie(req, res);
+    return { ok: true };
+  }
+
+  /** Sign out everywhere: ends every session for this admin (other browsers, a leaked token), including this one. */
+  @Post("logout-all")
+  @HttpCode(200)
+  @UseGuards(AuthGuard)
+  @RateLimit({ bucket: "auth-logout-all", max: 10, windowSec: 60 })
+  async logoutAll(@Admin() address: `0x${string}`, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await bumpSessionEpoch(address);
     clearSessionCookie(req, res);
     return { ok: true };
   }

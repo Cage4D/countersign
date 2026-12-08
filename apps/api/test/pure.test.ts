@@ -1,6 +1,6 @@
 /** API rules that need no database, chain or env: runs anywhere (`pnpm --filter @chequebook/api exec vitest run test/pure.test.ts`). */
 import { describe, expect, it } from "vitest";
-import { chequeSetComplete, rateLimited, staleTicks, startTimeAllowed, TICK_STALE_MS, windowStart } from "../src/common/rules.ts";
+import { chequeSetComplete, rateLimited, sessionCurrent, staleTicks, startTimeAllowed, TICK_STALE_MS, windowStart } from "../src/common/rules.ts";
 import { amountDisplay, clientIp, ser } from "../src/common/http.ts";
 
 describe("startTimeAllowed (§7.3: now − 60 s … now + 30 days)", () => {
@@ -64,5 +64,21 @@ describe("http helpers", () => {
   it("takes the first X-Forwarded-For hop as the client IP", () => {
     expect(clientIp({ headers: { "x-forwarded-for": "1.2.3.4, 10.0.0.1" }, ip: "9.9.9.9" } as never)).toBe("1.2.3.4");
     expect(clientIp({ headers: {}, ip: "9.9.9.9" } as never)).toBe("9.9.9.9");
+  });
+});
+
+describe("sessionCurrent (sign out everywhere)", () => {
+  it("a token from the current epoch is valid; one from before a sign-out-everywhere isn't", () => {
+    expect(sessionCurrent(0, 0)).toBe(true);
+    expect(sessionCurrent(2, 2)).toBe(true);
+    expect(sessionCurrent(1, 2)).toBe(false);
+    expect(sessionCurrent(0, 1)).toBe(false);
+  });
+  it("tokens issued before epochs existed count as 0", () => {
+    expect(sessionCurrent(undefined, 0)).toBe(true);
+    expect(sessionCurrent(undefined, 1)).toBe(false);
+  });
+  it("a malformed epoch is never valid", () => {
+    for (const bad of ["2", null, 1.5, NaN, {}]) expect(sessionCurrent(bad, 0)).toBe(false);
   });
 });

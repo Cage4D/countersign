@@ -36,3 +36,12 @@ export const TICK_STALE_MS = 180_000;
 export function staleTicks(jobs: readonly { job: string; lastFinishedAt: Date | null }[], nowMs: number): string[] {
   return jobs.filter(j => !j.lastFinishedAt || nowMs - j.lastFinishedAt.getTime() > TICK_STALE_MS).map(j => j.job);
 }
+
+/**
+ * Sign out everywhere: a session is still valid if it was issued at (or after) the admin's current epoch. Tokens from
+ * before epochs existed carry none and count as 0, so they keep working until that admin's first sign-out-everywhere.
+ */
+export function sessionCurrent(tokenEpoch: unknown, currentEpoch: number): boolean {
+  const ep = tokenEpoch === undefined ? 0 : tokenEpoch;
+  return typeof ep === "number" && Number.isInteger(ep) && ep >= currentEpoch;
+}

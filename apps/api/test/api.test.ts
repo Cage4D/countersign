@@ -194,7 +194,8 @@ describe("merchant (SIWE) + PQ actions through the relayer", () => {
     const { nonce } = (await a.post("/v1/auth/nonce").expect(201)).body;
     const message = createSiweMessage({ address: acct(k).address, chainId: 44005, domain: "localhost:3000", nonce, uri: "http://localhost:3000", version: "1" });
     const r = await a.post("/v1/auth/verify").send({ message, signature: await acct(k).signMessage({ message }) }).expect(200);
-    return { a, body: r.body };
+    const token = /cb_session=([^;]+)/.exec(String(r.headers["set-cookie"]))?.[1] ?? "";
+    return { a, body: r.body, token };
   }
 
   it("rejects unauthenticated, wrong chain, foreign domain, replayed message", async () => {
@@ -212,6 +213,23 @@ describe("merchant (SIWE) + PQ actions through the relayer", () => {
     const forged = createSiweMessage({ address: admin.address, chainId: 44005, domain: "localhost:3000", nonce: (await a.post("/v1/auth/nonce")).body.nonce, uri: "http://localhost:3000", version: "1" });
     await agent().post("/v1/auth/verify").send({ message: forged, signature: await stranger.signMessage({ message: forged }) }).expect(401);
     await a.post("/v1/auth/logout").expect(200);
+  });
+
+  it("sign out everywhere ends every session for that admin, and only that admin", async () => {
+    const one = await login(KEYS.admin), two = await login(KEYS.admin), other = await login(KEYS.stranger);
+    await one.a.get("/v1/merchants/me").expect(200);
+    await two.a.get("/v1/merchants/me").expect(200);
+    await request(server).post("/v1/auth/logout-all").expect(401); // needs a session
+    const r = await one.a.post("/v1/auth/logout-all").expect(200);
+    expect(String(r.headers["set-cookie"])).toMatch(/cb_session=;/);
+    // Both of the admin's sessions are over, even with the old token sent by hand (a copied cookie, a leak).
+    expect(two.token).not.toBe("");
+    await two.a.get("/v1/merchants/me").expect(401);
+    await request(server).get("/v1/merchants/me").set("authorization", `Bearer ${two.token}`).expect(401);
+    // Someone else's session is untouched; and the admin can sign straight back in.
+    expect((await other.a.get("/v1/merchants/me")).status).not.toBe(401);
+    const again = await login(KEYS.admin);
+    await again.a.get("/v1/merchants/me").expect(200);
   });
 
   it("sign in → me → schedule (mined) → cancel (mined); bad PQ sig rejected before gas", async () => {

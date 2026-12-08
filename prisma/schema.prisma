@@ -153,6 +153,14 @@ model AuthNonce {
   createdAt DateTime @default(now())
 }
 
+/// "Sign out everywhere": every session token carries the admin's epoch at sign-in; bumping it ends them all. Keyed
+/// by admin address (lowercase), not Merchant, because an admin who hasn't registered yet can be signed in too.
+model SessionEpoch {
+  admin     String   @id
+  epoch     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
 // ── serverless additions (no in-memory state anywhere) ──
 
 model RelayerState {

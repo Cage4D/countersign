@@ -10,6 +10,7 @@ import { describeError } from "@/lib/errors.ts";
 import { short44, shortDateTime } from "@/lib/format.ts";
 import { downloadCard, keycard } from "@/lib/keycard/client.ts";
 import { mk, useKeyCards, type Me } from "@/lib/merchant.tsx";
+import { useSignOutEverywhere } from "@/lib/session.ts";
 import { KeyCardSetup } from "../keycard-setup.tsx";
 
 export function Settings({ me }: { me: Me }) {
@@ -17,6 +18,7 @@ export function Settings({ me }: { me: Me }) {
     <div className="flex flex-col gap-8">
       <Domain me={me} />
       <Cards me={me} />
+      <Sessions />
     </div>
   );
 }
@@ -118,6 +120,34 @@ function Cards({ me }: { me: Me }) {
       {/* Say it worked: the setup used to vanish the moment the box was ticked, which read as nothing happening. */}
       {imported && !importing && <p className="cb-muted" style={{ margin: 0 }} role="status">Key card {imported} imported. It&apos;s stored encrypted in this browser.</p>}
       {importing && <KeyCardSetup label={me.name} mode="import" title="Import a key card" onReady={c => { if (c) { setImported(short44(c.pqKeyHash)); setImporting(false); } }} />}
+    </section>
+  );
+}
+
+function Sessions() {
+  const out = useSignOutEverywhere();
+  const [asking, setAsking] = useState(false);
+  const done = () => { void keycard.lock().catch(() => {}); };
+
+  return (
+    <section className="cb-box flex flex-col gap-4">
+      <span className="cb-box__coord cb-coord">SESSIONS</span>
+      <p className="cb-muted" style={{ margin: 0 }}>
+        Signed in somewhere you don&apos;t use any more, or worried a session was copied? Sign out everywhere ends every
+        signed-in session for this wallet, including this one. Your key card and your merchant aren&apos;t affected.
+      </p>
+      {!asking ? (
+        <div><Button onClick={() => { out.reset(); setAsking(true); }}>Sign out everywhere</Button></div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Confirm sign out everywhere">
+          <span>Sign out of every browser now?</span>
+          <Button variant="primary" busy={out.isPending} onClick={() => out.mutate(undefined, { onSuccess: done })}>
+            {out.isPending ? "Signing out…" : "Yes, sign out everywhere"}
+          </Button>
+          <Button variant="ghost" disabled={out.isPending} onClick={() => setAsking(false)}>Keep me signed in</Button>
+        </div>
+      )}
+      {out.error && <ErrorCallout error={out.error} />}
     </section>
   );
 }

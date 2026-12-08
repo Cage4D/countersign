@@ -41,3 +41,13 @@ export function useSignOut() {
     onSettled: () => { qc.setQueryData(SESSION_KEY, null); qc.removeQueries({ queryKey: ["me"] }); },
   });
 }
+
+/** Ends every session for this admin, in every browser, including this one (POST /auth/logout-all). */
+export function useSignOutEverywhere() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ ok: true }>("/auth/logout-all", { method: "POST", body: {} }),
+    // Reset (not just drop) "me": the page refetches it, gets the 401 and shows the sign-in prompt.
+    onSuccess: () => { qc.setQueryData(SESSION_KEY, null); return qc.resetQueries({ queryKey: ["me"] }); },
+  });
+}
