@@ -27,6 +27,17 @@ Chequebook seals that route with **ML-DSA-65** (FIPS 204), verified on-chain:
 | A database compromise | Read cheques (which are public data once cashed) and webhook URLs | Read webhook secrets (AES-256-GCM with `WEBHOOK_SECRET_KEY`); forge PQ actions (the server verifies ML-DSA and the chain re-verifies) |
 | A payer submitting garbage | Nothing. Every cheque signature is verified before storing, and the registry re-checks it on-chain | Make fake bounces (a bad signature or used nonce **reverts**; it doesn't bounce) |
 
+## Relayer trust
+The relayer (a server key that pays gas) submits cheques when they're due and gasless cancels. It **can't move money anywhere except the sealed payout** and can't change routes. What a payer does have to trust it for is **liveness**: if it's down, slow or unfunded, a cancel the payer signed sits at "Cancelling…".
+
+**Fallback: the payer submits the cancel themselves.**
+- **Who can send it.** `ChequeRegistry.cancel(from, nonce, v, r, s)` is callable by anyone. It forwards the payer's signed `CancelAuthorization` to tUSD8 `cancelAuthorization` and emits `ChequeCancelled`, so the indexer settles the cheque exactly as it does a relayed cancel. (A cancel sent straight to tUSD8 is also picked up, from `AuthorizationCanceled`.)
+- **When it's offered.** On the book page, when the gasless cancel fails because of the service (`RELAYER_UNAVAILABLE`, `INTERNAL`, network), or when a cheque has sat on "Cancelling…" for over 2 minutes, the payer gets **"Submit it yourself (costs gas)"**.
+- **What it does.** It signs the same `CancelAuthorization` again and sends `registry.cancel` from the payer's own wallet as a legacy tx (about 78k gas, under 0.001 tQDAY). It's never the default, and it says it costs gas.
+- **No double effect.** A nonce can only be cancelled (or used) once on tUSD8. If the relayer later gets to the same cheque, its simulation reverts and it stops. A self-submitted cancel can't cancel more than the cheque it names, and a cancelled cheque can't be cashed.
+- **Code:** `apps/web/lib/cancel.ts` (`submitYourself`), `apps/web/app/book/[id]/book-view.tsx` (`SelfSubmit`), `contracts/src/ChequeRegistry.sol` (`cancel`).
+- **Not covered:** cashing. A due cheque the relayer never submits isn't cashed, but `tryCash` is permissionless too, so the merchant (or anyone) can send it within the cash window. The payer is never charged by that delay; the book page says when cashing is delayed.
+
 ## Keys and secrets
 - **Where they live:** only in env (`.env` locally, gitignored, mode 600; Vercel production env vars, marked sensitive). They're never in the repo or in logs.
   - `RELAYER_PRIVATE_KEY`: gas only, holds no tUSD8

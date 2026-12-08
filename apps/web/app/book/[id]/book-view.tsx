@@ -1,8 +1,8 @@
 "use client";
 import { serverNow } from "@/lib/server-clock.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CANCELLABLE_STATUSES, type ChequeView, type ChequebookView } from "@chequebook/shared";
-import { AddressChip, Button, ButtonLink, ChequeCard, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
+import { AddressChip, Button, ButtonLink, ChequeCard, ChequeRow, Countdown, ErrorCallout, NoticeBanner, TxLink } from "@/components/index.ts";
 import { MerchantHeader } from "@/components/MerchantHeader.tsx";
 import { RouteChangeNotice } from "@/components/RouteChangeNotice.tsx";
 import { Spinner } from "@/components/icons.tsx";
@@ -56,6 +56,15 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
   };
   const cancelOne = (c: ChequeView) => { if (guard()) void cancel.run([{ i: c.i, nonce: c.nonce, status: c.status }]); };
   const cancelRemaining = () => { if (guard()) void cancel.run(remaining.map(c => ({ i: c.i, nonce: c.nonce, status: c.status }))); };
+  // A cancel the relayer hasn't submitted after 2 minutes (seen from this page) can be submitted by the payer instead.
+  const requestedSince = useRef<Record<number, number>>({});
+  for (const c of book.cheques) {
+    if (c.status === "CANCEL_REQUESTED") requestedSince.current[c.i] ??= now || Date.now();
+    else delete requestedSince.current[c.i];
+  }
+  const slowCancels = now ? book.cheques.filter(c => c.status === "CANCEL_REQUESTED" && now - (requestedSince.current[c.i] ?? now) > 120_000) : [];
+  const selfTargets = cancel.unsent.length ? cancel.unsent : slowCancels.map(c => ({ i: c.i, nonce: c.nonce }));
+  const submitYourself = () => { if (guard()) void cancel.submitYourself(selfTargets); };
 
   return (
     <>
@@ -120,6 +129,9 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
       </section>
 
       {cancel.error && <CancelError error={cancel.error.err} status={cancel.error.status} />}
+      {isPayer && (selfTargets.length > 0 || cancel.self) && (
+        <SelfSubmit slow={!cancel.unsent.length} count={selfTargets.length} self={cancel.self} onSubmit={submitYourself} />
+      )}
       {config.data?.demoMode && <Nudge book={book} now={now} />}
     </>
   );
@@ -134,6 +146,33 @@ function CancelError({ error, status }: { error: unknown; status?: string }) {
   const d = describeError(error, { status });
   if (d.code === "USER_REJECTED") return <ErrorCallout tone="neutral" message="Cancelled. Nothing was changed." />;
   return <ErrorCallout error={error} status={status} />;
+}
+
+/**
+ * The relayer is unreachable or slow: the payer can send the cancel from their own wallet (spec SECURITY.md,
+ * relayer trust). It costs them gas, so it's never the default and always says so.
+ */
+function SelfSubmit({ slow, count, self, onSubmit }: { slow: boolean; count: number; self: ReturnType<typeof useCancel>["self"]; onSubmit: () => void }) {
+  if (self?.state === "mined") {
+    return <p className="cb-muted" style={{ margin: 0 }} role="status">Cancel sent from your wallet for cheque {self.i + 1}. {self.hash && <TxLink hash={self.hash} />}</p>;
+  }
+  const working = self && (self.state === "signing" ? "Sign the cancel in your wallet…" : self.state === "wallet" ? "Confirm the transaction in your wallet…" : "Mining…");
+  return (
+    <section className="cb-box flex flex-col gap-3" aria-label="Submit the cancel yourself">
+      <span className="cb-box__coord cb-coord">CANCEL · FROM YOUR WALLET</span>
+      <p style={{ margin: 0 }}>
+        {slow ? "Your cancel is taking longer than usual to go through." : "We couldn't send your cancel just now."}{" "}
+        You can submit it yourself instead: your wallet sends it to the registry directly.
+      </p>
+      <p className="cb-muted" style={{ margin: 0, fontSize: 13 }}>
+        Costs gas: about 78k per cheque (under 0.001 tQDAY). If ours also goes through, only one counts; nothing is charged twice.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" onClick={onSubmit} busy={!!working}>{working || `Submit it yourself (costs gas)${count > 1 ? `: ${count} cheques` : ""}`}</Button>
+        {self?.hash && <TxLink hash={self.hash} gas="pending" />}
+      </div>
+    </section>
+  );
 }
 
 /** Demo only: cash due cheques now instead of waiting for the minute tick (global 1 per 10 s; 429 ignored). */
