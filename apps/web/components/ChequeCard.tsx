@@ -1,7 +1,8 @@
 import type { chequeBook } from "@chequebook/shared";
 import { CHAIN_ID, REGISTRY, type ChequeView } from "@chequebook/shared";
 import { cx } from "@/lib/cx.ts";
-import { chequeDate, sameDay, short44, shortAddr, shortDateTime, timeHM, toDate } from "@/lib/format.ts";
+import { chequeDate, dayMonth, sameDay, short44, shortAddr, shortDateTime, timeHM, toDate } from "@/lib/format.ts";
+import { serverNow } from "@/lib/server-clock.ts";
 
 /** One element of `chequeBook(planId, plan, payer, startTime)` from @chequebook/shared. */
 export type BookCheque = ReturnType<typeof chequeBook>[number];
@@ -48,7 +49,7 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
   if (variant === "mini") {
     return (
       <article className={cls} {...a11y}>
-        <div className="cb-cheque__head"><span>{corner ?? `${n}/${count}`}</span><span>{hideDates ? "\u00a0" : timeHM(after)}</span></div>
+        <div className="cb-cheque__head"><span>{corner ?? `${n}/${count}`}</span><span>{hideDates ? "\u00a0" : sameDay(after, new Date(serverNow())) ? timeHM(after) : dayMonth(after)}</span></div>
         <span />
         <span className="cb-cheque__amt">{amountDisplay}</span>
       </article>
