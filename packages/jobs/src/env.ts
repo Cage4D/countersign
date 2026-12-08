@@ -10,6 +10,8 @@ const schema = z.object({
   CONFIRMATIONS: z.coerce.number().int().min(0).default(2),
   LOG_CHUNK: z.coerce.number().int().min(1).max(1000).default(900),
   DEMO_MODE: bool.default(false),
+  /** Accept SIWE messages for localhost / 127.0.0.1 (a local `next dev` frontend). Off unless set. */
+  ALLOW_LOCAL_SIWE: bool.default(false),
   FRONTEND_ORIGIN: z.string().default("http://localhost:3000"),
   RELAYER_PRIVATE_KEY: hexKey,
   ATTESTOR_PRIVATE_KEY: hexKey.optional(),

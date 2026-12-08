@@ -31,8 +31,8 @@ export class AuthController {
     const m = parseSiweMessage(message);
     if (!m.address || !m.nonce || !m.domain) throw new AppError("UNAUTHORIZED", "malformed SIWE message", 401);
     if (m.chainId !== env().CHAIN_ID) throw new AppError("UNAUTHORIZED", `SIWE chainId must be ${env().CHAIN_ID}`, 401);
-    if (!siweDomainAllowed(m.domain, env().FRONTEND_ORIGIN, req.headers.host)) {
-      throw new AppError("UNAUTHORIZED", `SIWE domain must be one of ${siweDomainHint(env().FRONTEND_ORIGIN, req.headers.host)}`, 401);
+    if (!siweDomainAllowed(m.domain, env().FRONTEND_ORIGIN, req.headers.host, env().ALLOW_LOCAL_SIWE)) {
+      throw new AppError("UNAUTHORIZED", `SIWE domain must be one of ${siweDomainHint(env().FRONTEND_ORIGIN, req.headers.host, env().ALLOW_LOCAL_SIWE)}`, 401);
     }
     // single-use, fresh nonce
     const used = await db().authNonce.deleteMany({ where: { nonce: m.nonce, createdAt: { gt: new Date(Date.now() - NONCE_TTL_MS) } } });
