@@ -1,0 +1,70 @@
+# Phase Report: FE-6 Fix list, agent as payer
+
+**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. Four items wait on you (below): the merchant e2e (8), sign out everywhere (11), the `ALLOW_LOCAL_SIWE` flag (13) and deploying the agent wallet (14).
+
+## Checks
+| Check | Result |
+|---|---|
+| `tsc --noEmit -p apps/web`, `-p apps/api` | ✅ both clean |
+| Vitest | ✅ web 38 passed (7 files); API pure rules 9 passed (no Postgres or anvil needed) |
+| Forge (non-fork) | ✅ 62 passed, including 16 new `AgentWallet` tests. `make check-opcodes` ✅ (AgentWallet 3904 B, Shanghai-safe) |
+| Playwright (`TZ=Pacific/Chatham`, `--workers=1`) | ✅ **44 passed**, 2 live tests skipped by default. The new specs and the hero route spec also pass in Firefox |
+| Lighthouse mobile, production build (fresh worktree at `668ed02`), 3 runs each | `/`: performance **89, 86, 87**, accessibility **100**, CLS 0. `/p/1`: performance **85, 81, 85**, accessibility **100**, CLS 0 |
+
+**Two notes on the checks.**
+- **Playwright in parallel trips the live API's rate limit.** With the default 16 workers, 11 tests failed; with 2 workers, 5. Every one was the live API answering `RATE_LIMITED` (60 requests a minute per IP), for example `/merchants/1/public` coming back as an error so the merchant name was undefined. All of them pass serially, and the full serial run above is green. Run the suite with `--workers=1` (or 2 with a retry) against the deployed API.
+- **`/p/1` missed 85 on one of three runs (81).** First paint is 0.9 s; LCP is 3.1–3.5 s and total blocking time 370–420 ms, about 1 s of it from one chunk (the wallet stack). FE-5 measured 85, 85, 88 on the same page, so this phase didn't move it, but it's at the line. Splitting the wallet stack out of the plan page's first load is the fix; not done here.
+
+## What changed
+
+### The hero (`/`)
+- **Flows start to finish** (`b9a2666`). The designed holds are gone: every beat starts before the one before it has settled, a test checks the beats overlap by ≥ 150 ms, and the CSS opening beat (generated from the same timeline math) hands over to JS with no gap.
+- **The route line** (`2ec2460`). It used to start 850 ms in with a slow ease-in, so it hung back after the cheque appeared, and it was measured once at hydration with `getBoundingClientRect`, which included the chip's in-flight rise and the hover tilt: drawn 3–4 px off, then snapped into place at the end. Now it measures the final layout (transforms dropped for the read), re-measures on any size or font change, starts at 500 ms as the cheque lands with an ease-out, and the ring picks it up where it arrives. The timeline advances at most 24 ms a frame, so a long task (hydration) slows it instead of making it jump. `e2e/hero-route.spec.ts` records every frame with the web fonts held back (a first visit), at desktop, phone, and with the pointer over the cheque; the old code fails it (4 px off, first frame 33 % drawn).
+- The seal badge under the key card stays (you chose to keep it).
+
+### P1
+1. **Saved-key-card tick** (`d74e536`): e2e in Chrome and Firefox. Ticking before the download stays unticked with an alert and Register disabled; the download parses as an encrypted key card with no secret in it.
+2. **Stalled cashing** (`820d326`, `09abd0d`). `cashierState()` reads `/v1/health` (relay, txtrack, index; stale after 3 missed minutes). A book with a cheque due shows "Cashing is delayed" when the cashier has stopped; the home page and `/demo` say whether it's running.
+3. **Wallet errors** (`1636a6e`). Errors are classified by walking the `cause` chain, with their own copy for rejected, unauthorized, a request already pending, unknown or wrong chain, disconnected, unsupported and out of gas, shown where you clicked. 17 unit tests and an e2e.
+4. **Onboarding** (`85fae96`). One step at a time (later steps inert), a row stepper, and the gas line: "about 0.005 tQDAY · your wallet has X".
+
+### P2
+5. **README** (`2cbc444`): architecture diagram, what `make test-backend` needs, reproducing the demo with its env table, business model.
+6. **INTEGRATION.md** (`5a51caa`, §8 in `668ed02`): how Chequebook uses Aevum: EIP-3009 cheques, the ML-DSA-65 verifier and adapter, the self-test and the MCOPY edge case, legacy transactions, gas per action, RPC and explorer quirks, ERC-1271 payers, and the agent as payer.
+7. **ROADMAP.md** (`64215da`): the problem, who pays, the first 100 users, and six roadmap items in order.
+
+### P3
+9. **Payer edge cases** (`5e0497c`): reject mid-book then resume (4 prompts, one POST with all three), `BOOK_EXISTS` → "Open your book", a switched account clears the kept signatures, someone else's book has no Cancel, and the route-change notice counts "Signing 1 / 2 / 3 of 3". Each test was checked against a mutation of the code it guards.
+10. **Pure API rules** (`f717c48`): start-time window, complete cheque set, rate-limit window and stale ticks as pure functions, used by the controllers and tested with no environment.
+
+### P4
+12. **Payer self-submit cancel** (`c88ddf9`). When the relayer can't take a gasless cancel (unavailable, internal error, network), or a requested cancel hasn't landed after 2 minutes, the payer gets "Submit it yourself": sign the CancelAuthorization, send `registry.cancel` from their wallet, wait for the receipt. SECURITY.md has a "Relayer trust" section.
+
+### P5: agent as payer
+14. **`AgentWallet`** (`5f97aa6`) and **`scripts/agent-payer.ts`** (`668ed02`).
+   - An ERC-1271 wallet holds the tUSD8. The owner sets an agent key, a per-cheque cap and a lifetime cap. The agent writes a cheque book through the normal API, after approving the cheques on the wallet, which builds each digest itself (`to` fixed to the registry) and enforces both caps.
+   - `isValidSignature` accepts only an approved digest signed by the current agent, so `revoke()` (or `setAgent`) voids every outstanding cheque at once. Cancels go through `registry.cancel` and give the amount back to the cap.
+   - 16 forge tests; removing any of the approval check, either cap, the agent-signature check or the cancel refund fails at least one.
+   - End to end on an anvil fork of Aevum (no transactions on the real chain): the script deployed a wallet, approved and signed a 3-cheque book for plan 1, verified it as the API does, and the deployed registry with the real tUSD8 **cashed cheque 0** into Northwind's payout. After `revoke()`, cheque 1 reverted `BadChequeSignature`. The script refuses any chain but 44005, a key that isn't the wallet's agent, and a book over the cap.
+
+Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f36117`) came from the parallel session working in this checkout.
+
+## Waiting on you
+| # | Item | What's needed |
+|---|---|---|
+| 8 | Merchant flow e2e | How to provide a test merchant and a funded test admin key through env (never committed). Nothing built yet beyond the key-card tick spec |
+| 11 | Sign out everywhere | Your OK on the design below before I change the API |
+| 13 | `ALLOW_LOCAL_SIWE` | Done on branch `fe6-allow-local-siwe` (`4e69166`), not merged: localhost SIWE is accepted only when the flag is on (default off). Merging it without setting `ALLOW_LOCAL_SIWE=true` on chequebook-api in Vercel would stop local sign-in against the deployed API. Needs your OK to change the Vercel env |
+| 14 | Deploy `AgentWallet` on Aevum | Your OK to deploy (one transaction from an owner key, ~1.2M gas), then fund it with a little tUSD8 and the agent with tQDAY |
+
+### Proposed design for 11 (not implemented)
+- **Store.** A new table `SessionEpoch { admin (lowercase address, primary key), epoch Int default 0, updatedAt }`. Keyed by admin address rather than on `Merchant`, because an admin who hasn't registered yet has a session but no merchant row. Additive migration, no backfill.
+- **Issue.** `issueSession(address)` reads the admin's epoch (0 if none) and puts it in the JWT as `ep` next to `sub`.
+- **Check.** `AuthGuard`, after verifying the JWT, reads the admin's current epoch (one primary-key read per authenticated request) and answers `401 SESSION_REVOKED` if `ep` is lower. Tokens issued before the deploy have no `ep` and count as 0, so they keep working until that admin's first "sign out everywhere".
+- **Endpoint.** `POST /v1/auth/logout-all` (behind `AuthGuard`): increments the epoch (upsert), clears this browser's cookie, returns 204. Every other session for that admin fails on its next request.
+- **UI.** `/merchant/settings`: a "Sign out everywhere" `Button` with one line of copy ("Ends every signed-in session for this wallet, including this one"). On success it goes to the sign-in prompt; other tabs land there on their next 401.
+- **Tests.** A pure test of the epoch comparison; a backend test (two SIWE sessions, `logout-all` from one, both then 401, a fresh sign-in works); an e2e with the API mocked for the button.
+
+## Skipped
+- The pitch video (out of scope).
+- `/p/1` first-load JS (see the Lighthouse note).
