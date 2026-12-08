@@ -154,3 +154,43 @@ if (from.code.length > 0) {
 **Code:**
 - [`contracts/src/ChequeRegistry.sol:404`](../contracts/src/ChequeRegistry.sol#L404)
 - Agent as payer: see §8.
+
+## 8. Agent as payer: an AI agent pays under a hard cap
+**Why.** An agent that pays for things (its hosting, its APIs) needs a key it can use unattended. An ordinary key can be talked or tricked into signing anything; a cheque book written from it could be for any amount. The agent should be able to pay, but only up to limits a human set, and the human should be able to stop it at once.
+
+**How it's used.** [`AgentWallet`](../contracts/src/agent/AgentWallet.sol) is an ERC-1271 payer (§7) that holds the tUSD8. A human **owner** deploys it with an **agent** key and two caps: the most one cheque can be, and the most it can ever commit. The agent then writes a cheque book through the **normal API**, exactly as a person would, with one extra step:
+1. `approveCheques` on the wallet, from the agent key. The wallet builds each cheque's tUSD8 digest itself, with `to` fixed to the registry, and enforces the caps there. It can't approve a transfer to anyone else or any other kind of signature.
+2. Sign each cheque's EIP-712 typed data with the agent key (the same `chequeBook(...)` call as §1, with `payer` = the wallet).
+3. `POST /v1/chequebooks` with `payer` = the wallet. The API verifies through `isValidSignature`, as for any contract payer.
+
+`isValidSignature` returns valid only for a digest that was approved **and** is signed by the current agent. So:
+- **A stolen or confused agent key can't overspend.** Anything over the caps reverts on-chain before a cheque exists.
+- **`revoke()` stops every outstanding cheque at once.** The registry then reverts `BadChequeSignature` on each, so the relayer can't cash them. `setAgent` rotates the key with the same effect on the old key's cheques.
+- **A cancelled cheque gives its amount back to the cap.** `cancelCheque(nonce)` cancels through `registry.cancel`, so the indexer sees it like any other cancel. Cashed cheques stay counted: the total cap is a lifetime budget.
+
+```ts
+// scripts/agent-payer.ts, the agent's side (abridged)
+const cheques = chequeBook(planId, terms, wallet, startTime);              // §1, payer = the AgentWallet
+await agentClient.writeContract({ address: wallet, abi, functionName: "approveCheques", type: "legacy",
+  args: [cheques.map(c => ({ amount: terms.amount, validAfter: c.validAfter, validBefore: c.validBefore, nonce: c.nonce }))] });
+const sigs = await Promise.all(cheques.map(c => agent.signTypedData(c.typedData)));   // the agent's own ECDSA key
+await fetch(`${API}/v1/chequebooks`, { method: "POST", body: JSON.stringify({ planId, payer: wallet, startTime, cheques: /* {i, v, r, s} */ }) });
+```
+
+```bash
+# Testnet only: the script refuses any chain but 44005. Keys come from env, never from files in the repo.
+OWNER_PRIVATE_KEY=… AGENT_ADDRESS=0x… pnpm --filter @chequebook/scripts agent-payer deploy --per 0.5 --total 1.5
+AGENT_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer pay 1 --dry-run   # checks caps, sends nothing
+AGENT_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer pay 1
+OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent-payer revoke
+```
+
+**Constraints.**
+- **Gas.** The agent needs a little tQDAY for `approveCheques` (one transaction per book). Cashing and cancelling are still paid by the relayer.
+- **One more step than a person.** The approval has to be mined before the `POST`, or the API's ERC-1271 check fails with `INVALID_SIGNATURE`.
+- **Gasless cancels don't apply.** The wallet cancels on-chain (`cancelCheque`); the API's signed-cancel route expects a signature the wallet doesn't produce for cancels.
+- **Status.** Not deployed on Aevum yet. Tested in [`contracts/test/AgentWallet.t.sol`](../contracts/test/AgentWallet.t.sol) (16 tests, including revoke, rotation, both caps and cancel refunds), and end to end on an anvil fork of Aevum: the deployed registry and the real tUSD8 cashed an agent cheque, and refused the next one after `revoke()`.
+
+**Code:**
+- [`contracts/src/agent/AgentWallet.sol`](../contracts/src/agent/AgentWallet.sol)
+- [`scripts/agent-payer.ts`](../scripts/agent-payer.ts)

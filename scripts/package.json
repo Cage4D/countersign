@@ -16,7 +16,8 @@
     "demo-flow": "tsx --env-file=../.env demo-flow.ts",
     "drill": "tsx --env-file=../.env drill.ts",
     "proof": "tsx --env-file=../.env proof.ts",
-    "verify-domain": "tsx --env-file=../.env verify-domain.ts"
+    "verify-domain": "tsx --env-file=../.env verify-domain.ts",
+    "agent-payer": "tsx agent-payer.ts"
   },
   "dependencies": {
     "@chequebook/shared": "workspace:*",
