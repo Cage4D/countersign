@@ -151,6 +151,13 @@ In this order.
    - The step-by-step runbook and troubleshooting are in [docs/DEMO.md](docs/DEMO.md).
 7. **Afterwards:** `make cron-pause` (saves Neon's free compute).
 
+## An AI agent pays, inside limits a human set
+An agent can pay plans from its own [`AgentWallet`](contracts/src/agent/AgentWallet.sol). It holds an agent key, and the owner sets a per-cheque limit and a total limit, both enforced on-chain. An MCP server gives a model the agent's tools (list plans, check the wallet, pay a plan, list its books). The owner's powers stay out of it, and the owner revokes from [`/agent`](https://chequebook-web.vercel.app/agent). To see a model pay one plan and get refused on the next:
+```bash
+GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo     # on a local fork of Aevum; add --scripted to run without a key
+```
+Details, tools and the MCP config: [INTEGRATION.md §8](docs/INTEGRATION.md#agents-via-mcp).
+
 ## Business model and roadmap
 - **Who pays:** small SaaS and hosting businesses, landlords and service businesses billing monthly in stablecoins.
   - about 0.5% per cashed cheque, or a flat monthly fee per active cheque book

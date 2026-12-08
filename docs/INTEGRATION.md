@@ -191,6 +191,47 @@ OWNER_PRIVATE_KEY=… AGENT_WALLET=0x… pnpm --filter @chequebook/scripts agent
 - **Gasless cancels don't apply.** The wallet cancels on-chain (`cancelCheque`); the API's signed-cancel route expects a signature the wallet doesn't produce for cancels.
 - **Status.** Deployed on Aevum at [`0x3D8B…6B70`](https://explorer-test.qday.info/address/0x3D8B23FB93Ff1dd571cba4592B85e858467b6B70) ([deploy tx](https://explorer-test.qday.info/tx/0xa2fdbcb55a3ac56a4ad8723f6c21cbee191cdd97bfe2258c22ca724746ec9403), 1.0M gas; caps 0.5 tUSD8 a cheque, 1.5 tUSD8 in all; details in [`deployments/aevum-44005/agent-wallet.json`](../deployments/aevum-44005/agent-wallet.json)). **It has paid a plan on the live chain** (Dec 8): funded with 1.5 tUSD8, the agent approved a 3-cheque book for Northwind's Starter plan ([approval](https://explorer-test.qday.info/tx/0xae3a7f41e1230fc11611f6e2282ac5bdf9ff5f7598b0dcc2701d5cd6d2d8d83d), 205k gas), posted it through the API (book `cmxe7e8kh000007le4hn5ifge`, on the home page), and the relayer cashed all three ([1](https://explorer-test.qday.info/tx/0x879615531e87a8a6881652769ec863a9619b777c97c27bb5178ef38ffeb524c6), [2](https://explorer-test.qday.info/tx/0x0a7919d7e6740c7c6cfc91f2d580e3071f4e4cbc5319eed8652b0b4d593e8a11), [3](https://explorer-test.qday.info/tx/0x5110643804ad7542ae7a775d971f7363ea17bfc91e84d6bb0d79d123263b338b)). Its total cap is now used up, so a second book would revert `OverTotalCap` until the owner raises it. Tested in [`contracts/test/AgentWallet.t.sol`](../contracts/test/AgentWallet.t.sol) (16 tests, including revoke, rotation, both caps and cancel refunds), and end to end on an anvil fork of Aevum: the deployed registry and the real tUSD8 cashed an agent cheque, and refused the next one after `revoke()`.
 
+### Agents via MCP
+An MCP server gives a model the agent's side of this, and nothing else. [`scripts/agent-mcp.ts`](../scripts/agent-mcp.ts) (stdio) serves five tools, built on [`scripts/agent/lib.ts`](../scripts/agent/lib.ts):
+
+| Tool | What it does |
+|---|---|
+| `list_plans(merchantId?)` | A merchant's public plans: id, name, amount per cheque, count, interval, total. Ids come from the registry, details from the public API |
+| `get_plan(planId)` | One plan: name, merchant, amount, count, interval, and the total the book would commit |
+| `wallet_status` | The agent key, both limits, what's committed and left, the wallet's tUSD8 and the agent's gas |
+| `pay_plan(planId, dryRun?)` | Approves the book on the wallet (where the limits are enforced), signs it, checks the signatures as the API does (ERC-1271 on the chain), posts it. Returns the book id, its `/book/<id>` URL and the approval transaction. `dryRun` sends nothing |
+| `list_my_books` | The books this wallet wrote, each cheque's status, and links |
+
+**Deliberately not tools:** `revoke`, `setAgent`, `setCaps`, `withdraw`. They're the owner's, and the owner is a human. A model with these tools can spend inside its limits and nothing more: it can't raise them, move the money out, hand the wallet to another key, or undo the owner's revoke. The tool descriptions say so, so the model can explain it when it hits a limit. The owner revokes from [`/agent`](https://chequebook-web.vercel.app/agent) (or `agent-payer revoke`).
+
+**Errors are tool results**, one line the model can read and repeat. For example, `OverTotalCap: this book needs 1.5 tUSD8; 0.0 tUSD8 of the 1.5 tUSD8 limit is left`, `OverChequeCap: …`, or `NotAgent: this key isn't the wallet's agent: the owner revoked it, so it can't write cheques`. There are no stack traces, and keys are never logged or returned. Like the CLI, the server refuses any chain but 44005.
+
+**Config** for Claude Code (`.mcp.json` in the repo root) or Claude Desktop (`claude_desktop_config.json`, `mcpServers`). The keys come from your shell's environment, never from the file:
+```json
+{
+  "mcpServers": {
+    "countersign-agent": {
+      "command": "pnpm",
+      "args": ["--silent", "--filter", "@chequebook/scripts", "agent-mcp"],
+      "env": { "AGENT_PRIVATE_KEY": "${AGENT_PRIVATE_KEY}", "AGENT_WALLET": "${AGENT_WALLET}" }
+    }
+  }
+}
+```
+Optional env: `RPC_URL` (an anvil fork, for instance), `API_BASE`, `WEB_BASE`. Any MCP client works the same way.
+
+**The scripted demo.** [`scripts/agent-demo.ts`](../scripts/agent-demo.ts) gives the same tools to Gemini (function calling; the free tier works) and asks it to *"Subscribe me to Northwind Hosting's Starter plan. Then also buy the most expensive plan you can find."* It pays the first, the wallet refuses the second, and the model says why.
+```bash
+GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo            # a local anvil fork with a fresh wallet (0.5 a cheque, 1.5 in all); nothing sent to Aevum
+pnpm --filter @chequebook/scripts agent-demo --scripted                  # no model and no key: the same tool calls, fixed (rehearsal, or a fallback with no network)
+GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo --live     # the deployed wallet on Aevum: spends testnet funds
+```
+`GEMINI_MODEL` picks the model (default `gemini-2.5-flash`).
+
+**Tests.** [`scripts/agent/agent.test.ts`](../scripts/agent/agent.test.ts) runs the tools through a real MCP client on an anvil fork: a freshly deployed wallet, keys funded by anvil, and a stand-in API ([`scripts/agent/fork.ts`](../scripts/agent/fork.ts)) that checks each posted cheque against the wallet on the fork. Covered: the five tools and none of the owner's, `wallet_status` numbers, paying within the limits, a second book over the total limit, a cheque over the per-cheque limit, the wallet's own revert, a revoked agent, one-line errors with no key in them, and a chain other than 44005. Breaking any of these checks fails its test.
+
 **Code:**
 - [`contracts/src/agent/AgentWallet.sol`](../contracts/src/agent/AgentWallet.sol)
-- [`scripts/agent-payer.ts`](../scripts/agent-payer.ts)
+- [`scripts/agent/lib.ts`](../scripts/agent/lib.ts), [`scripts/agent/tools.ts`](../scripts/agent/tools.ts)
+- [`scripts/agent-mcp.ts`](../scripts/agent-mcp.ts), [`scripts/agent-demo.ts`](../scripts/agent-demo.ts), [`scripts/agent-payer.ts`](../scripts/agent-payer.ts)
+- [`apps/web/app/agent/agent-view.tsx`](../apps/web/app/agent/agent-view.tsx): `/agent`, the wallet read from the chain, and the owner's Revoke

@@ -56,3 +56,26 @@ Optionally remove Northwind's key card from the presenter browser (`/merchant/se
 | Replay shows `PQDeadlinePassed` | specimen older than 23 h | `make drill` |
 | "That key card doesn't belong to this merchant" | wrong card imported | Compare fingerprints on `/merchant/settings`; re-import `.secrets/northwind.keycard.json` |
 | Sign-in refused on localhost | API's `FRONTEND_ORIGIN` is the deployed URL | Use the deployed site |
+
+## Demo Day: the agent segment (about 2 minutes)
+A model pays a plan, tries to overspend and is refused by the chain; the owner revokes it, and its next cheque never cashes.
+
+**Before (once).** On the live chain, the deployed `AgentWallet` (`0x3D8B…6B70`) has used its whole 1.5 tUSD8 limit, so a live run needs the owner to raise the limit and fund the wallet first. That spends testnet funds, so it's a decision for the team. Until it's done, run steps 1–2 on the fork. Either way:
+- The owner's wallet (`0xA78f…F9B2`) is in the presenter's browser for step 3. On the fork, step 3 can't run on the site; show `/agent` from the last live run instead.
+- `GEMINI_API_KEY` is in the presenter's shell. Rehearse with `agent-demo` (the fork) and keep `agent-demo --scripted` ready as the no-network fallback.
+- Start the agent's book (step 1) **about 6 minutes before** the segment if you're live. Cheque 1 then cashes before you're on stage, and cheque 2 comes due during step 4.
+- Cron ticks running (`make cron-resume`), so cheque 1 actually cashes.
+
+| Step | Time | What to do | What the audience sees |
+|---|---|---|---|
+| 1 The model pays | 0:00 | Terminal: `pnpm --filter @chequebook/scripts agent-demo` (add `--live` on Aevum). Read the prompt aloud: "Subscribe me to Northwind's Starter plan, then also buy the most expensive plan you can find." | The model lists plans, checks its wallet, calls `pay_plan` on Starter: approval tx, 3 cheques, a book link |
+| 2 It tries to overspend | 0:30 | Same run, keep talking | `pay_plan` on the second plan comes back `OverTotalCap: this book needs 1.5 tUSD8; 0.0 tUSD8 of the 1.5 tUSD8 limit is left`. The model says it couldn't, and why. The limit is in the contract, not in the prompt |
+| 3 The owner revokes | 1:00 | Browser: `/agent` (also linked from the home page). Committed vs. the limit bar, the agent's books. Connected as the owner: **Revoke agent** → **Yes, revoke** → confirm in the wallet | "Agent revoked" banner; the agent key reads "None (revoked)". Anyone else visiting `/agent` sees no button |
+| 4 The next cheque doesn't cash | 1:30 | Open the agent's book from `/agent` | Cheque 1 Cashed. Cheque 2 is due but stays unpaid: the relayer's check of `tryCash` reverts with `BadChequeSignature`, because the wallet no longer vouches for the agent's signature. When its 5-minute window closes it shows Expired. The money never left the wallet |
+
+**Say it in one line:** the model chose what to buy, but the wallet decided how much it could spend, and a human could switch it off in one click.
+
+**If something goes wrong.**
+- Gemini quota or network: `agent-demo --scripted`, which makes the same calls with no model.
+- The live wallet is full: run on the fork; it's the same contract and the same story.
+- The revoke transaction is slow: Aevum blocks; wait for the receipt, and the banner appears on its own.
