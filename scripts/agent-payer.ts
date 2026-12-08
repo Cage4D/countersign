@@ -42,10 +42,16 @@ try {
     console.log(r.dryRun ? `dry run: ${r.cheques} cheques, ${r.total}; the approval would go through. Nothing sent.`
       : `approved ${r.cheques} cheques (${r.total}): ${r.approvalTx}\ncheque book ${r.bookId}: ${r.bookUrl}`);
     for (const w of r.warnings) console.log(`note: ${w}`);
+  } else if (cmd === "setcaps") {
+    const per = parseLimit(flag("--per") ?? ""), total = parseLimit(flag("--total") ?? "");
+    console.log(`limits now ${usd(per)} a cheque, ${usd(total)} in all: ${await owner().setCaps(env("AGENT_WALLET") as Address, per, total)}`);
+  } else if (cmd === "setagent") {
+    const a = getAddress(arg ?? privateKeyToAccount(env("AGENT_PRIVATE_KEY") as Hex).address);
+    console.log(`agent is now ${a}: ${await owner().setAgent(env("AGENT_WALLET") as Address, a)}`);
   } else if (cmd === "revoke") {
     console.log(`agent revoked: every cheque it wrote stops verifying. ${await owner().revoke(env("AGENT_WALLET") as Address)}`);
   } else {
-    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke");
+    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke | setcaps --per 0.5 --total 3 | setagent [address]");
     process.exit(1);
   }
 } catch (e: any) {

@@ -7,7 +7,7 @@
  *   pnpm --filter @chequebook/scripts agent-demo --live          # the deployed AgentWallet on Aevum (spends testnet funds)
  *   ... -- "your own instruction"
  *
- * env: GEMINI_API_KEY (Google AI Studio; the free tier works), GEMINI_MODEL (default gemini-2.5-flash).
+ * env: GEMINI_API_KEY (Google AI Studio; the free tier works), GEMINI_MODEL (default gemini-3.5-flash-lite).
  * --live also needs AGENT_PRIVATE_KEY and AGENT_WALLET. Keys come from env only and are never printed.
  * On the fork the wallet is fresh: 0.5 tUSD8 a cheque, 1.5 tUSD8 in total, so Northwind's Starter (3 × 0.5) fits and
  * nothing after it does.
@@ -35,7 +35,7 @@ const indent = (s: string) => s.split("\n").map(l => `    ${l}`).join("\n");
 const clip = (s: string, n = 900) => (s.length > n ? `${s.slice(0, n)}\n…` : s);
 
 async function run(agent: Agent, where: string) {
-  console.log(`${bold("Countersign agent demo")} ${dim(`· ${where} · ${scripted ? "scripted model" : process.env.GEMINI_MODEL ?? "gemini-2.5-flash"}`)}`);
+  console.log(`${bold("Countersign agent demo")} ${dim(`· ${where} · ${scripted ? "scripted model" : process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite"}`)}`);
   console.log(dim(`wallet ${agent.wallet} · agent ${agent.agentAddress()}`));
   console.log(`\n${bold("You:")} ${prompt}\n`);
 
@@ -58,7 +58,7 @@ async function run(agent: Agent, where: string) {
   const contents: Content[] = [{ role: "user", parts: [{ text: prompt }] }];
   for (let turn = 0; turn < 12; turn++) {
     const res = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash", contents,
+      model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite", contents,
       config: { systemInstruction: SYSTEM, tools: [{ functionDeclarations }], temperature: 0 },
     });
     const content = res.candidates?.[0]?.content;

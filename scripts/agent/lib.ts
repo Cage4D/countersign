@@ -224,6 +224,12 @@ export function createOwner(cfg: { rpcUrl?: string; ownerKey: Hex }) {
   const owner = privateKeyToAccount(cfg.ownerKey);
   const w = createWalletClient({ account: owner, chain: aevum, transport: http(rpcUrl) });
   const { abi, bytecode } = agentWalletArtifact();
+  const send = async (wallet: Address, functionName: "setCaps" | "setAgent", args: unknown[]) => {
+    const hash = await w.writeContract({ address: getAddress(wallet), abi, functionName, args, type: "legacy", gas: 80_000n } as any);
+    const rc = await pub.waitForTransactionReceipt({ hash });
+    if (rc.status !== "success") throw new AgentError("Reverted", `${functionName} reverted: ${hash}`);
+    return hash;
+  };
   const testnetOnly = async () => { const id = await pub.getChainId(); if (id !== AEVUM_ID) throw new AgentError("WrongChain", `refusing to run on chain ${id}`); };
   return {
     address: owner.address,
@@ -239,6 +245,17 @@ export function createOwner(cfg: { rpcUrl?: string; ownerKey: Hex }) {
       const hash = await w.writeContract({ address: getAddress(wallet), abi, functionName: "revoke", type: "legacy", gas: 60_000n });
       await pub.waitForTransactionReceipt({ hash });
       return hash;
+    },
+    /** New limits. Lowering the total below what's committed blocks new books; it doesn't cancel any. */
+    async setCaps(wallet: Address, per: bigint, total: bigint) {
+      await testnetOnly();
+      if (per > total) throw new AgentError("BadLimits", "the per-cheque limit can't be more than the total limit");
+      return send(wallet, "setCaps", [per, total]);
+    },
+    /** A new agent key, or the old one back after a revoke. */
+    async setAgent(wallet: Address, agent: Address) {
+      await testnetOnly();
+      return send(wallet, "setAgent", [getAddress(agent)]);
     },
   };
 }

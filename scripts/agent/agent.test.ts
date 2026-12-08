@@ -93,6 +93,19 @@ describe("agent MCP tools on an Aevum fork", () => {
     expect((await call("wallet_status")).json()).toMatchObject({ revoked: true, isThisAgent: false });
   }, 60_000);
 
+  it("the owner raises the limit and restores a revoked agent; the agent pays again", async () => {
+    const { call, owner, wallet, agentAddr } = await setup("0.5", "1.5");
+    expect((await call("pay_plan", { planId: 1 })).isError).toBe(false); // 1.5 of 1.5
+    expect((await call("pay_plan", { planId: 1, dryRun: true })).text).toMatch(/^OverTotalCap/);
+    await owner.setCaps(wallet, parseLimit("0.5"), parseLimit("3"));
+    expect((await call("wallet_status")).json()).toMatchObject({ totalLimit: "3.0 tUSD8", remaining: "1.5 tUSD8" });
+    await owner.revoke(wallet);
+    expect((await call("pay_plan", { planId: 1, dryRun: true })).text).toMatch(/^NotAgent/);
+    await owner.setAgent(wallet, agentAddr);
+    expect((await call("pay_plan", { planId: 1, dryRun: true })).isError).toBe(false);
+    await expect(owner.setCaps(wallet, parseLimit("2"), parseLimit("1"))).rejects.toThrow("BadLimits");
+  }, 90_000);
+
   it("errors are one line for the model: no stack, no key", async () => {
     const { call, agentKey } = await setup("0.5", "1.5");
     for (const r of [await call("pay_plan", { planId: 999 }), await call("pay_plan", { planId: "one" }), await call("get_plan", { planId: 999 })]) {
