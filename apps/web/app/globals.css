@@ -198,6 +198,8 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 .cb-sets__key .cb-key { width: 100%; }
 .cb-sets__chip { position: relative; z-index: 2; background: var(--canvas); padding: 0 12px; margin-right: 40px; margin-top: var(--space-6); }
 .cb-sets__badge { display: flex; justify-content: center; margin-top: var(--space-6); }
+/* For one synchronous read in SealSets' measure(): the final layout, without in-flight or hover transforms. */
+.cb-sets.is-measuring :is(.cb-sets__cheque, .cb-sets__chip, .cb-cheque) { transform: none !important; }
 .cb-sets__badge .cb-seal { background: linear-gradient(var(--seal-bg), var(--seal-bg)), var(--canvas); }
 .cb-sets__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 3; }
 .cb-sets__route { fill: none; stroke: var(--line-bright); stroke-opacity: 0.55; stroke-width: 1; }

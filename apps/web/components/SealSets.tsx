@@ -11,17 +11,20 @@ import { Stage } from "./Stage.tsx";
  * "The seal sets": the home hero. Plays once when it first scrolls into view, then holds still.
  *   0–900ms     the cheque stack fans out (big cheque in front, two ghost minis behind); the MICR resolves left to right
  *   450–1000ms  the key card and the payout chip rise into place
- *   850–1650ms  a hairline draws from "Pay to" to the payout address
- *   1350–2450ms the key card's lattice (the exact dots of its pqKeyHash) resolves out of a soft blur
- *   2150–2800ms a seal-blue ring closes round the end of the route; the seal badge fades in
+ *   500–1400ms  a hairline runs from "Pay to" to the payout address, leaving the cheque as soon as it's in
+ *   1200–2300ms the key card's lattice (the exact dots of its pqKeyHash) resolves out of a soft blur
+ *   1250–1900ms a seal-blue ring closes round the end of the route, picking up where the line arrives
+ *   2100–2600ms the seal badge fades in
  * Every beat starts before the one before it has settled, so something is always moving until the end.
  * Reduced motion: the final frame, faded in over 200ms. Hidden tab: paused.
  */
 
-export const T = { fan: [0, 900], micr: [350, 900], key: [450, 1000], chip: [650, 1000], route: [850, 1650], lattice: [1350, 2450], ring: [2150, 2650], badge: [2400, 2800] } as const;
-export const END = 2800;
+export const T = { fan: [0, 900], micr: [350, 900], key: [450, 1000], chip: [650, 1000], route: [500, 1400], lattice: [1200, 2300], ring: [1250, 1900], badge: [2100, 2600] } as const;
+export const END = 2600;
 /** How much of the timeline runs as CSS before hydration (styles/sealsets-fan.css): the fan, the key card and the chip. */
 const CSS_END = 1000;
+/** The most the timeline advances in one frame (ms): a frame and a half at 60 Hz. */
+const MAX_STEP = 24;
 /** Any fixed instant: the server and the first client render build the sample cheques from it (dates hidden). */
 const FIRST_BASE = 1_800_000_000_000;
 
@@ -67,25 +70,37 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
   const geo = useRef<Geo | null>(null);
   /** Where the CSS opening beat was when the timeline took over (ms into the scene), and when. */
   const handover = useRef<{ played: number; at: number } | null>(null);
+  /** How late the route (and the ring that follows it) runs: only when hydration came after the route's start, so the
+   *  line still draws from the cheque instead of appearing part-drawn. */
+  const routeShift = useRef(0);
+  const finishedRef = useRef(false);
 
   // The scene is server-rendered (pieces hidden by CSS until the timeline takes over), so it can start playing as
   // soon as it hydrates. Only the sample cheques' times wait for mount: they're local, and the server can't know the
   // visitor's timezone. They fill in within a frame of the start, while the cheque is still almost transparent.
   useEffect(() => { setBase(Math.ceil(Date.now() / 3_600_000) * 3_600_000); }, []);
 
-  /** Where everything sits in its final layout (transforms cleared first). */
+  /** Where everything sits in its final layout (layout boxes: whatever transforms are mid-flight don't count). */
   const measure = useCallback((): Geo | null => {
     const s = scene.current, c = cheque.current, ch = chip.current;
     const payee = c?.querySelector<HTMLElement>(".cb-cheque__payee");
     if (!s || !c || !ch || !payee) return null;
-    const S = s.getBoundingClientRect(), C = c.getBoundingClientRect(), P = payee.getBoundingClientRect(), H = ch.getBoundingClientRect();
+    // Measure the layout the pieces are heading for: .is-measuring drops their in-flight transforms (and the hover
+    // tilt) for this synchronous read, so the route is drawn to where the cheque and the chip end up.
+    s.classList.add("is-measuring");
+    const S = s.getBoundingClientRect(), rel = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return { left: b.left - S.left, top: b.top - S.top, right: b.right - S.left, bottom: b.bottom - S.top, width: b.width, height: b.height };
+    };
+    const C = rel(c), P = rel(payee), H = rel(ch);
+    s.classList.remove("is-measuring");
     const pad = 6, w = H.width + pad * 2, h = H.height + pad * 2, r = h / 2;
     // From under the payee name, along its underline, then down to the chip's right side (where the ring will close).
-    const p0 = { x: P.left - S.left + 44, y: P.bottom - S.top };
-    const p1 = { x: H.right - S.left + pad, y: H.top - S.top + H.height / 2 };
-    const x1 = Math.max(C.right - S.left + 18, p1.x + 18);
+    const p0 = { x: P.left + 44, y: P.bottom };
+    const p1 = { x: H.right + pad, y: H.top + H.height / 2 };
+    const x1 = Math.max(C.right + 18, p1.x + 18);
     const route = trace(p0, x1, p1);
-    const ring = { x: H.left - S.left - pad, y: H.top - S.top - pad, w, h, r, len: 2 * (w - 2 * r) + 2 * Math.PI * r };
+    const ring = { x: H.left - pad, y: H.top - pad, w, h, r, len: 2 * (w - 2 * r) + 2 * Math.PI * r };
     const len = routePath.current ? (routePath.current.setAttribute("d", route), routePath.current.getTotalLength()) : 600;
     return { p0, p1, x1, route, routeLen: len, ring };
   }, []);
@@ -130,8 +145,10 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     if (ghostA.current) { ghostA.current.style.opacity = String(fade * 0.9); ghostA.current.style.transform = `translate(${f * 14}px, ${f * -24}px) rotate(${f * 3.5}deg)`; }
     if (ghostB.current) { ghostB.current.style.opacity = String(fade * 0.7); ghostB.current.style.transform = `translate(${f * -96}px, ${f * -18}px) rotate(${f * -2.5}deg)`; }
 
+    const rs = routeShift.current;
     if (g && routePath.current) {
-      const p = inOut(span(t, T.route));
+      // Out of the cheque at speed (it's already in), easing into the chip as the ring picks it up.
+      const p = outQuad(span(t, [T.route[0] + rs, T.route[1] + rs]));
       routePath.current.setAttribute("d", g.route);
       routePath.current.style.strokeDasharray = `${g.routeLen}`;
       routePath.current.style.strokeDashoffset = `${g.routeLen * (1 - p)}`;
@@ -163,7 +180,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
 
     if (g && ringRect.current) {
       // A pill path that starts where the route arrives (right middle), so the ring closes from the route end.
-      const p = inOut(span(t, T.ring));
+      const p = inOut(span(t, [T.ring[0] + rs, T.ring[1] + rs]));
       const q = g.ring, r = q.r, R = q.x + q.w, B = q.y + q.h;
       const ring = ringRect.current;
       ring.setAttribute("d", `M ${R} ${q.y + r} A ${r} ${r} 0 0 1 ${R - r} ${B} L ${q.x + r} ${B} A ${r} ${r} 0 0 1 ${q.x + r} ${q.y} L ${R - r} ${q.y} A ${r} ${r} 0 0 1 ${R} ${q.y + r} Z`);
@@ -205,14 +222,19 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     const onScreen = r.bottom > 0 && r.top < window.innerHeight;
     const carryOn = run === 0 && played > 0 && onScreen;
     const from = carryOn || (run === 0 && visible) ? played : 0;
+    routeShift.current = Math.max(0, from - T.route[0]);
+    finishedRef.current = false;
     apply(reduce ? END : from);
     s.style.opacity = reduce ? "0" : "1";
 
     let raf = 0, t0 = 0, pausedAt = 0, started = false, finished = false;
-    const finish = () => { finished = true; apply(END); setDone(true); document.removeEventListener("visibilitychange", onVis); };
+    const finish = () => { finished = true; apply(END); setDone(true); finishedRef.current = true; document.removeEventListener("visibilitychange", onVis); };
     let last = 0;
     const frame = (now: number) => {
-      const t = Math.max(now - t0, last); // never step backwards
+      // Never step backwards, and never skip ahead more than MAX_STEP: after a long task (hydration, a font swap) the
+      // scene runs a little later instead of jumping, so a line never appears part-drawn.
+      let t = Math.max(now - t0, last);
+      if (t - last > MAX_STEP) { t0 += t - last - MAX_STEP; t = last + MAX_STEP; }
       last = t;
       if (t >= END) { finish(); return; }
       apply(t);
@@ -229,7 +251,7 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
       if (reduce) {
         s.style.transition = "opacity 200ms";
         raf = requestAnimationFrame(() => { s.style.opacity = "1"; });
-        finished = true; setDone(true);
+        finished = true; finishedRef.current = true; setDone(true);
         return;
       }
       document.addEventListener("visibilitychange", onVis);
@@ -252,16 +274,29 @@ export function SealSets({ pqKeyHash, coord = "THE SEAL SETS" }: { pqKeyHash?: s
     };
   }, [run, apply, measure, drawLattice]);
 
-  // Once still: keep the final frame right when the layout changes or Northwind's hash arrives.
+  // Keep the geometry right whenever the layout moves: the web fonts swapping in (the payee name and the chip change
+  // width), the sample dates filling in, a resize. While playing, the next frame draws with it; once still, redraw.
   useEffect(() => {
-    if (!done) return;
     const s = scene.current;
     if (!s) return;
-    const relayout = () => { geo.current = measure(); drawLattice(); apply(END); };
-    relayout();
+    const relayout = () => {
+      geo.current = measure();
+      drawLattice(); // a resized canvas is blank until repainted
+      if (finishedRef.current) apply(END);
+    };
     const ro = new ResizeObserver(relayout);
-    ro.observe(s);
-    return () => ro.disconnect();
+    for (const el of [s, cheque.current, chip.current, key.current, cheque.current?.querySelector(".cb-cheque__payee")]) if (el) ro.observe(el);
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) relayout(); });
+    return () => { live = false; ro.disconnect(); };
+  }, [apply, measure, drawLattice]);
+
+  // Once still: Northwind's own hash can arrive after the play; repaint the lattice with it.
+  useEffect(() => {
+    if (!done) return;
+    geo.current = measure();
+    drawLattice();
+    apply(END);
   }, [done, pqKeyHash, apply, measure, drawLattice]);
 
   // Until mount, a fixed base: the cards render with their date slots empty (see hideDates), so the server HTML and
