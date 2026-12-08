@@ -21,6 +21,11 @@ The replay attack reverts with `BadPQSignature` only while its specimen is under
 
 ## 3. Presenter browser
 - **Wallet A (payer):** any address. On `/p/1` the demo faucet sends 0.6 tUSD8 + 0.01 tQDAY once per address.
+  - Faucet dry or already used by this address: top wallet A up from Northwind's payout wallet instead. Starter needs 1.0 tUSD8 for the judge path (cheques 1 and 2 cash, 3 is cancelled), and the money flows back to the payout wallet as cheques cash. No gas needed: writing and cancelling cheques is gasless.
+    ```bash
+    set -a; . ./.env; set +a
+    FUNDER_PRIVATE_KEY=$DEMO_PAYOUT_PRIVATE_KEY pnpm --filter @chequebook/scripts agent-payer fund 1 --to 0xWalletA
+    ```
 - **Wallet B (Northwind admin):** import `DEMO_ADMIN_PRIVATE_KEY` from `.env` into the wallet. Needed for step 5 only.
 - **Northwind's key card:** sign in on `/merchant` with wallet B → Settings → *Import your key card* → choose `.secrets/northwind.keycard.json` and set a passphrase. **Only on the presenter's machine.** The file is plaintext; the browser stores it encrypted (scrypt + AES-256-GCM) and the secret never leaves the key card worker.
 - Check the fingerprint on `/merchant/settings` reads "Active · on-chain".
