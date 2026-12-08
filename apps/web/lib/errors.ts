@@ -12,8 +12,8 @@ export function errorCopy(code: string, ctx: { status?: string; message?: string
   const e = (message: string, action?: ErrorAction, tone: Tone = "error"): Described => ({ message, tone, code, action });
   switch (code) {
     case "INVALID_SIGNATURE": return e("That signature doesn't match your wallet or this network. Check you're on Aevum (44005) with the right account.", "switch-network");
-    case "BAD_CHEQUE_SET":
-    case "BAD_START_TIME": return e("Something's off with the schedule. Reload the plan and try again.", "refresh");
+    case "BAD_CHEQUE_SET": return e("Something's off with the schedule. Reload the plan and try again.", "refresh");
+    case "BAD_START_TIME": return e("The start time passed before your book was sent. Write the cheques again: they now start from now.", undefined, "neutral");
     case "NONCE_USED":
     case "BOOK_EXISTS": return e("You've already written this chequebook.", "open-book", "neutral");
     case "PLAN_INACTIVE":
@@ -30,6 +30,11 @@ export function errorCopy(code: string, ctx: { status?: string; message?: string
     case "NO_DOMAIN": return e("Add a domain first, then verify it.", undefined, "neutral");
     case "FAUCET_USED": return e("This address already received test funds.", undefined, "neutral");
     case "RATE_LIMITED": return e("Too many requests. Wait a few seconds.", "retry", "neutral");
+    case "NOT_FOUND": return e("We couldn't find that. Check the link.");
+    case "MERCHANT_NOT_FOUND": return e("This merchant isn't registered.");
+    case "BAD_REQUEST": return e("That request wasn't valid. Check the link or the details you entered.");
+    case "DEMO_DISABLED": return e("Demo features are turned off on this deployment.", undefined, "neutral");
+    case "FORBIDDEN": return e("This wallet isn't allowed to do that.", undefined, "neutral");
     case "NETWORK": return e("We couldn't reach Chequebook. Check your connection and try again.", "retry");
     case "RELAYER_UNAVAILABLE":
     case "DRILL_UNAVAILABLE":

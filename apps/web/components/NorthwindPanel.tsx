@@ -1,4 +1,5 @@
 "use client";
+import { serverNow } from "@/lib/server-clock.ts";
 import type { DemoMerchantEvent, DemoMerchantStatus, RouteNotice } from "@chequebook/shared";
 import { shortAddr, shortHash, timeHM, timeHMS } from "@/lib/format.ts";
 
@@ -6,7 +7,7 @@ import { shortAddr, shortHash, timeHM, timeHMS } from "@/lib/format.ts";
  * Northwind Hosting, the demo merchant's own site. Deliberately another company:
  * nw-* tokens only, mono type, no gloss, no Manrope, no seal blue.
  */
-export function NorthwindPanel({ status, now = Date.now() }: { status: DemoMerchantStatus; now?: number }) {
+export function NorthwindPanel({ status, now = serverNow() }: { status: DemoMerchantStatus; now?: number }) {
   const active = !!status.activeUntil && new Date(status.activeUntil).getTime() > now;
   const lastCash = status.lastEvents.find(e => e.type === "cheque.cashed");
   return (

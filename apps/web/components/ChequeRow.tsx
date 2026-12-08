@@ -1,4 +1,5 @@
 "use client";
+import { serverNow } from "@/lib/server-clock.ts";
 import { useEffect, useRef, useState } from "react";
 import type { ChequeView } from "@chequebook/shared";
 import { CANCELLABLE_STATUSES } from "@chequebook/shared";
@@ -44,7 +45,7 @@ function Detail({ c, shown }: { c: ChequeView; shown: ShownStatus }) {
 }
 
 /** One row of /book/[id]: mini cheque, amount, date or countdown, detail, status chip and the row's action. */
-export function ChequeRow({ cheque: c, count, payee, receiptHref, onCancel, cancelBusy, now = Date.now() }: Props) {
+export function ChequeRow({ cheque: c, count, payee, receiptHref, onCancel, cancelBusy, now = serverNow() }: Props) {
   const due = toDate(c.dueAt).getTime();
   const soon = due > now && due - now < 3_600_000;
   const shown = shownStatus(c, now);

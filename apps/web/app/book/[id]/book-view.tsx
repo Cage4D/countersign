@@ -1,4 +1,5 @@
 "use client";
+import { serverNow } from "@/lib/server-clock.ts";
 import { useEffect, useState } from "react";
 import { CANCELLABLE_STATUSES, type ChequeView, type ChequebookView } from "@chequebook/shared";
 import { AddressChip, Button, ButtonLink, ChequeCard, ChequeRow, Countdown, ErrorCallout, NoticeBanner } from "@/components/index.ts";
@@ -116,7 +117,7 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
 
 function Row({ c, n, payee, now, onCancel, busy, canCancel }: { c: ChequeView; n: number; payee: string; now: number; onCancel: () => void; busy: boolean; canCancel: boolean }) {
   const receiptHref = useReceiptHref(c.status === "CASHED" ? c.cashTx : null, c.nonce);
-  return <ChequeRow cheque={c} count={n} payee={payee} now={now || Date.now()} receiptHref={receiptHref} onCancel={canCancel ? onCancel : undefined} cancelBusy={busy} />;
+  return <ChequeRow cheque={c} count={n} payee={payee} now={now || serverNow()} receiptHref={receiptHref} onCancel={canCancel ? onCancel : undefined} cancelBusy={busy} />;
 }
 
 function CancelError({ error, status }: { error: unknown; status?: string }) {

@@ -1,4 +1,5 @@
 import type { ApiErrorBody, ApiErrorCode } from "@chequebook/shared";
+import { noteServerDate } from "./server-clock.ts";
 
 /**
  * Same-origin client. Everything goes through the /v1 rewrite (next.config.ts), so the
@@ -27,6 +28,7 @@ export async function api<T>(path: string, { method, body, signal }: Init = {}):
     if ((e as Error)?.name === "AbortError") throw e;
     throw new ApiError("NETWORK", "network request failed", 0);
   }
+  noteServerDate(res.headers.get("date"));
   const text = await res.text();
   const json = text ? safeJson(text) : null;
   if (!res.ok) {

@@ -23,10 +23,13 @@ type OnWritten = (bookId: string, lowBalance: boolean) => void;
 
 /** `onWritten` replaces the redirect to /book/[id] (the /demo split screen keeps the payer in place). */
 export function PlanView({ planId, onWritten, initial }: { planId: string; onWritten?: OnWritten; initial?: PlanResponse }) {
-  const plan = usePlan(planId, initial);
+  const valid = /^\d+$/.test(planId);
+  const plan = usePlan(planId, initial, valid);
   const config = useApiConfig();
   const now = useNow(1000);
 
+  // Not a plan number: don't ask the API (it answers 400, which used to read as "the service is busy").
+  if (!valid) return <Shell><ErrorCallout message="This plan isn't available." action={<ButtonLink size="sm" href="/">Back home</ButtonLink>} /></Shell>;
   if (plan.isPending) {
     return <Shell><p className="cb-muted flex items-center gap-2"><Spinner />Loading the plan…</p></Shell>;
   }
@@ -203,6 +206,9 @@ function WriterInner({ plan, now, demoMode, onWritten, side }: WriterProps) {
               </Button>
               <p className="cb-muted" style={{ margin: 0 }}>Signing is free. Nothing leaves your wallet until each date.</p>
             </div>
+            {writer.restarted && phase !== "error" && phase !== "done" && (
+              <p className="cb-muted" style={{ margin: 0 }} role="status">The start time passed while you were paused, so your cheques now start from now. Sign each one again.</p>
+            )}
             <WriterError writer={writer} plan={plan} />
           </>}
         </section>

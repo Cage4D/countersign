@@ -1,4 +1,5 @@
 "use client";
+import { serverNow } from "@/lib/server-clock.ts";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx.ts";
 import { countdownText, toDate } from "@/lib/format.ts";
@@ -23,10 +24,10 @@ export function Countdown({ target, size = "sm", coord, zeroMessage, onZero }: P
   onZeroRef.current = onZero;
 
   useEffect(() => {
-    fired.current = Date.now() >= ms;
-    setNow(Date.now());
+    fired.current = serverNow() >= ms;
+    setNow(serverNow());
     const id = setInterval(() => {
-      const n = Date.now();
+      const n = serverNow();
       setNow(n);
       if (!fired.current && n >= ms) { fired.current = true; onZeroRef.current?.(); }
     }, 1000);

@@ -40,7 +40,8 @@ export function useCancel(book: ChequebookView | undefined) {
         if (targets.length > 1) setProgress({ i: n + 1, k: targets.length });
         try { await one(t.i, t.nonce); }
         catch (e) {
-          if (isApiError(e, "CANCEL_NOT_ALLOWED")) { setError({ err: e, status: t.status }); continue; }
+          // Name the status the API saw ("cheque is CASHING"), not the one this page last showed.
+          if (isApiError(e, "CANCEL_NOT_ALLOWED")) { setError({ err: e, status: /cheque is ([A-Z_]+)/.exec(e.message)?.[1] }); continue; }
           throw e;
         }
         await qc.invalidateQueries({ queryKey: qk.book(book.id) });

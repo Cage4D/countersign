@@ -16,6 +16,12 @@ describe("format", () => {
     expect(duration(120)).toBe("2 min");
     expect(duration(86400)).toBe("24 h");
     expect(duration(300)).toBe("5 min");
+    expect(duration(90)).toBe("90 s");
+    expect(duration(150)).toBe("2 min 30 s");
+    expect(duration(5400)).toBe("1 h 30 min");
+    expect(duration(9000)).toBe("2 h 30 min");
+    expect(duration(129600)).toBe("36 h");
+    expect(duration(7 * 86400)).toBe("7 days");
     expect(planSummary({ amountDisplay: "0.50", interval: 120, count: 3 })).toBe("0.50 tUSD8 every 2 min × 3");
   });
   it("countdown: mm:ss under an hour, 'in N h' under a day", () => {

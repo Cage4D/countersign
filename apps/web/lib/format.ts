@@ -46,13 +46,19 @@ export const shortDateTime = (t: Parameters<typeof toDate>[0]) => `${dayMonth(t)
 export const longDateTime = (t: Parameters<typeof toDate>[0]) => { const d = toDate(t); return `${dayMonth(d)} ${d.getFullYear()}, ${timeHMS(d)}`; };
 export const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
-/** 120 → "2 min", 86400 → "24 h", 90 → "90 s", 7 days → "7 days". */
+/**
+ * 120 → "2 min", 86400 → "24 h", 90 → "90 s", 5400 → "1 h 30 min", 7 days → "7 days".
+ * Never rounds a plan's interval into a different one (5400 s used to read "2 h").
+ */
 export function duration(sec: number): string {
   if (sec < 120 && sec % 60 !== 0) return `${sec} s`;
-  if (sec < 3600) return `${Math.round(sec / 60)} min`;
-  if (sec <= 86400 || sec % 86400 !== 0) return `${Math.round(sec / 3600)} h`;
-  const d = sec / 86400;
-  return d === 1 ? "1 day" : `${d} days`;
+  if (sec < 3600) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return s ? `${m} min ${s} s` : `${m} min`;
+  }
+  if (sec > 86400 && sec % 86400 === 0) return `${sec / 86400} days`;
+  const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return m === 60 ? `${h + 1} h` : m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** "0.50 tUSD8 every 2 min × 3" */
