@@ -36,4 +36,4 @@ In order. Each item says what changes and why it's next.
 | 6 | **Gas reduction for PQ actions** | Today one ML-DSA-65 verify costs about 3.7M gas, so a PQ action is about 4M. Options: a cheaper verifier as one ships on Aevum, a precompile if QDay adds one, or batching several route actions under one signature | Research |
 
 ### What we're not planning
-Custody, allowances, and charging the payer. These are the things Chequebook exists to avoid.
+Custody, allowances, and charging the payer. These are the things Countersign exists to avoid.

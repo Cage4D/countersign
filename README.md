@@ -1,6 +1,8 @@
-# Chequebook
+# Countersign
 
 **Post-dated stablecoin cheques with a post-quantum payout seal**, on QDay Aevum testnet (chain 44005).
+
+Formerly Chequebook. The name changed on the site and in the docs only: the webhook headers (`X-Chequebook-*`), the DNS record (`_chequebook.<domain>`, `chequebook-verify=`), the key card file format, the `@chequebook/*` packages and the on-chain PQ domain (`"Chequebook/v1"`) keep the old name, so integrations and existing key cards keep working.
 
 A customer writes a small book of dated **tUSD8** cheques to a business in one sitting. Each cheque:
 - can only be cashed on or after its date, for exactly its amount
@@ -17,7 +19,7 @@ Changing that address needs the business's post-quantum key, takes effect only a
 ## Why post-quantum matters here
 - **The long-horizon asset is the payout route.** A year of cheques from many customers is a year of future income, and whoever controls "where cheques pay" controls all of it.
 - **How that route gets attacked:** today by phishing, and later by quantum key recovery against any ECDSA key that has signed on-chain.
-- **What protects it:** Chequebook puts that one decision behind **ML-DSA-65** (FIPS 204), verified on-chain by the eth-act/ml-dsa-fv verifier deployed on Aevum.
+- **What protects it:** Countersign puts that one decision behind **ML-DSA-65** (FIPS 204), verified on-chain by the eth-act/ml-dsa-fv verifier deployed on Aevum.
 
 See [docs/SECURITY.md](docs/SECURITY.md) for the threat model and honest limits. In short, customer cheque signatures are still ECDSA, because tUSD8 requires it.
 

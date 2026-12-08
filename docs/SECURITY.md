@@ -5,7 +5,7 @@ A chequebook is a **forward commitment of money**: a merchant holding a year of 
 - Today it's attacked with "we changed our bank details" phishing.
 - In the long run, by a quantum attacker who derives an ECDSA private key from the public key of any address that has already signed on-chain.
 
-Chequebook seals that route with **ML-DSA-65** (FIPS 204), verified on-chain:
+Countersign seals that route with **ML-DSA-65** (FIPS 204), verified on-chain:
 - **Who can change the payout:** setting or changing it needs an ML-DSA-65 signature from the merchant's PQ key over a domain-separated digest. The digest is bound to the chain id, the registry, the action, the merchant, the params, a per-merchant `pqNonce`, and a deadline.
 - **What the everyday key can do:** the merchant's ECDSA admin wallet can create plans, but **can't redirect money**. The Q-Day drill shows this live (two mined reverts with `BadPQSignature`).
 - **The delay:** a payout change only takes effect after `routeDelay` (24 h in production, 120 s in the demo). It emits events and webhooks, and customers can cancel their remaining cheques during the delay.

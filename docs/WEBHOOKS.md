@@ -40,6 +40,7 @@ Set the URL with `PUT /v1/merchants/me/webhook { url }`. It returns the signing 
   - `X-Chequebook-Id`
   - `X-Chequebook-Timestamp` (unix seconds)
   - `X-Chequebook-Signature: v1=<hex HMAC-SHA256(secret, timestamp + "." + rawBody)>`
+  - The headers keep the product's former name, Chequebook, so existing receivers keep working after the rename to Countersign. So does the `user-agent: Chequebook-Webhooks/1`.
 - **Success:** any 2xx within an **8 s** timeout. Redirects aren't followed.
 - **Retries:** 30 s, 2 min, 10 min, 30 min, 2 h and 6 h, for 6 attempts in total. Each runs on the first one-minute tick at or after its due time.
 - **Log:** every attempt is logged at `GET /v1/merchants/me/deliveries`.
@@ -50,7 +51,7 @@ Set the URL with `PUT /v1/merchants/me/webhook { url }`. It returns the signing 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 // rawBody: the exact request body string (not re-serialized JSON)
-export function verifyChequebook(secret, headers, rawBody, nowSec = Math.floor(Date.now() / 1000)) {
+export function verifyCountersign(secret, headers, rawBody, nowSec = Math.floor(Date.now() / 1000)) {
   const ts = Number(headers["x-chequebook-timestamp"]);
   if (!Number.isInteger(ts) || Math.abs(nowSec - ts) > 300) return false;          // ±5 min
   const expected = Buffer.from("v1=" + createHmac("sha256", secret).update(`${ts}.${rawBody}`).digest("hex"));

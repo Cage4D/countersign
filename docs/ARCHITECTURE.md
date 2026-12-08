@@ -1,6 +1,6 @@
 # Architecture
 
-Chequebook is three things:
+Countersign is three things:
 - **contracts on QDay Aevum** (chain 44005)
 - **a stateless API on Vercel** with a Neon Postgres mirror
 - **one-minute ticks** fired by cron-job.org

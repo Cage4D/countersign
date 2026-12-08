@@ -50,7 +50,7 @@ Each flow lists who signs what and which transactions hit Aevum. Endpoints are u
 Both are sent with explicit gas so the reverts appear on the explorer. The payout is unchanged. (This replaces the product spec's `PQSealRequired` wording.)
 
 ## 9. Domain badge
-1. `POST /merchants/me/domain { domain }` returns the TXT record `_chequebook.<domain> = "chequebook-verify=<admin>"`.
+1. `POST /merchants/me/domain { domain }` returns the TXT record `_chequebook.<domain> = "chequebook-verify=<admin>"` (the record keeps the former name, Chequebook, for compatibility).
 2. Publish the record, then `POST /merchants/me/domain/verify`. The server resolves the TXT record, and the attestor key sends `setDomain(id, keccak256(domain))`.
 3. The badge only counts while the hash matches the merchant's current domain.
 

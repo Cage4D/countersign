@@ -60,6 +60,18 @@
 
 Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f36117`) came from the parallel session working in this checkout.
 
+### Rebrand: Chequebook is now Countersign
+- **Changed (what people see).** The top bar wordmark, with a pen-signing icon (`IconWritingSign`) in place of the notebook. The page title template (`%s · Countersign`), the description, plus Open Graph and Twitter names. The hero's label and coord. All copy that named the product: the cheque fine print, Northwind's webhook line, key card errors, the network error and the SIWE statement. The API checks only the SIWE domain, nonce and signature, never the statement, so the change is safe. Also the design system gallery title, the webhook URL placeholder, the API docs page, the OpenAPI title, the start-up log, the receipt 404 text and the test-ping message. The README and the INTEGRATION, ARCHITECTURE, API, WEBHOOKS, SECURITY and ROADMAP docs follow. The README says "Formerly Chequebook" and lists what kept the name. The nouns "cheque", "cheque book" and "key card" stay.
+- **Kept on purpose (integrators, the chain, stored data).**
+  - The on-chain PQ domain `"Chequebook/v1"`: it's in the deployed registry and every key card signature depends on it.
+  - The webhook headers `X-Chequebook-*` and the `Chequebook-Webhooks/1` user agent. WEBHOOKS.md says why.
+  - The DNS record `_chequebook.<domain>` / `chequebook-verify=`.
+  - The key card file format, which keeps the `chequebook-keycard` type and filename prefix so existing cards still import, and the browser's `chequebook-keycards` store.
+  - `chequebook-events.csv`, the `@chequebook/*` packages, Prisma, `cb-*` classes, the `cb_session` cookie, type names, console log tags, and the generated design-system CSS comments.
+  - The Vercel project names and URLs, and the GitHub repo, which wait on your go-ahead.
+  - The original specs (`docs/CHEQUEBOOK_*_SPEC.md`) and earlier phase reports, which are historical records.
+- **Tests.** `e2e/brand.spec.ts` checks that the top bar link and the `<title>` say Countersign on `/`, `/p/1`, a real book, `/books`, `/merchant`, `/drill` and `/demo`, that no visible text contains "chequebook" in any case, and that `/demo-merchant`'s webhook line names Countersign. It fails with the old wordmark, and with the old fine print on `/p/1`. `pages.spec` and `payer-edges.spec` now expect the new text.
+
 ## Waiting on you
 | # | Item | What's needed |
 |---|---|---|

@@ -1,6 +1,6 @@
-# How Chequebook uses Aevum
+# How Countersign uses Aevum
 
-What Chequebook relies on from QDay Aevum testnet (chain 44005) and from the contracts already deployed there. For each piece: how it's used, an example, the constraints we hit, and where it lives in the code.
+What Countersign relies on from QDay Aevum testnet (chain 44005) and from the contracts already deployed there. For each piece: how it's used, an example, the constraints we hit, and where it lives in the code.
 
 | Piece | Address | Ours? |
 |---|---|---|
@@ -136,7 +136,7 @@ At about 1 gwei, a PQ action costs about 0.004 tQDAY, so onboarding asks for 0.0
 | No faucet API for tUSD8 | The demo faucet sends 0.6 tUSD8 + 0.01 tQDAY once per address from a funded demo key |
 
 ## 7. ERC-1271 contract payers
-**How it's used.** If the cheque's `from` is a contract, the registry checks the signature with `isValidSignature(digest, r‖s‖v)` instead of `ecrecover`, mirroring FiatToken v2.2. The API does the same off-chain before storing a book. So a smart account can write a cheque book with no change to Chequebook. That includes a future ML-DSA account that answers ERC-1271 with a post-quantum check, which would make both ends of a cheque post-quantum.
+**How it's used.** If the cheque's `from` is a contract, the registry checks the signature with `isValidSignature(digest, r‖s‖v)` instead of `ecrecover`, mirroring FiatToken v2.2. The API does the same off-chain before storing a book. So a smart account can write a cheque book with no change to Countersign. That includes a future ML-DSA account that answers ERC-1271 with a post-quantum check, which would make both ends of a cheque post-quantum.
 
 ```solidity
 // ChequeRegistry._checkChequeSignature

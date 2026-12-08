@@ -31,7 +31,7 @@ Request bodies are validated with the same Zod schemas exported from `@chequeboo
 | `GET /chequebooks/:id` | Book plus each cheque's `{ status, dueAt, expiresAt, attempts, nextAttemptAt, cashTxUrl, cancelTxUrl, lastBounceTxUrl }`. Status is one of `UPCOMING`, `CASHING`, `CASHED`, `BOUNCED`, `CANCEL_REQUESTED`, `CANCELLED`, `EXPIRED` |
 | `GET /chequebooks?payer=0x…` | The payer's books |
 | `POST /chequebooks/:id/cheques/:i/cancel` | `{v,r,s}` from `cancelAuthTypedData` → 202. Errors: `CANCEL_NOT_ALLOWED`, `INVALID_SIGNATURE` |
-| `GET /receipts/:txHash/:logIndex` | A public receipt for any Chequebook event, rebuilt from the chain |
+| `GET /receipts/:txHash/:logIndex` | A public receipt for any Countersign event, rebuilt from the chain |
 | `GET /merchants/:id/public` | Badges and any pending route change, for customer notices |
 | `POST /merchants/pq/self-test` | `{ pqPublicKey, digest, pqSig }` → `{ ok }`, checked against the deployed verifier. Call it when creating a key card |
 
