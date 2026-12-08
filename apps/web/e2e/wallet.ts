@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { Hex, TypedDataDefinition } from "viem";
+import type { Address, Hex, TypedDataDefinition } from "viem";
 
 const AEVUM_RPC = "https://rpc-test.qday.info";
 
@@ -24,8 +24,12 @@ function reviveTyped(json: string): TypedDataDefinition {
  * With `fork` (a local anvil fork started with --auto-impersonate, see merchant-fork.ts), reads go there instead and
  * transactions are sent there, never to Aevum.
  */
-export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER_KEY as Hex) ?? generatePrivateKey(), opts: { fork?: string } = {}) {
+export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER_KEY as Hex) ?? generatePrivateKey(), opts: { fork?: string; impersonate?: Address } = {}) {
+  // `impersonate` (fork only, anvil --auto-impersonate): the page sees that address and its transactions are sent
+  // from it on the fork. Nothing is signed for it, so SIWE and typed data still come from `key`.
+  if (opts.impersonate && !opts.fork) throw new Error("impersonate needs a fork");
   const account = privateKeyToAccount(key);
+  const address = opts.impersonate ?? account.address;
   const RPC = opts.fork ?? AEVUM_RPC;
   await page.exposeFunction("__cbSignTyped", (json: string) => account.signTypedData(reviveTyped(json)));
   await page.exposeFunction("__cbSignMessage", (msg: Hex) => account.signMessage({ message: { raw: msg } }));
@@ -57,6 +61,6 @@ export async function injectWallet(page: Page, key: Hex = (process.env.E2E_PAYER
         }
       },
     };
-  }, { address: account.address, fork: !!opts.fork });
+  }, { address, fork: !!opts.fork });
   return account;
 }

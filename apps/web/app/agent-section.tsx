@@ -53,7 +53,10 @@ export function AgentSection() {
           <li><span className="cb-muted">Approval</span><TxLink hash={AGENT_RUN.approveTx} /></li>
           <li><span className="cb-muted">Cheques</span><span className="t-mono-data">{AGENT_RUN.cheques} of {AGENT_RUN.cheques} cashed</span></li>
         </ul>
-        <Link className="cb-link" href={`/book/${AGENT_RUN.book}`} style={{ alignSelf: "flex-start", fontSize: 14 }}>Open the agent&apos;s book</Link>
+        <div className="flex flex-wrap gap-4" style={{ fontSize: 14 }}>
+          <Link className="cb-link" href="/agent">See the agent&apos;s wallet and limits</Link>
+          <Link className="cb-link" href={`/book/${AGENT_RUN.book}`}>Open the agent&apos;s book</Link>
+        </div>
       </div>
     </section>
   );

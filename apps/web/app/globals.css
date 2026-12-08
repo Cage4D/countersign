@@ -391,3 +391,7 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 .cb-steps--row .cb-step[data-state=next], .cb-steps--row .cb-step[data-state=later] { opacity: .6; }
 .cb-steps--row .cb-step[data-state=current] .cb-icon { color: var(--seal); }
 .cb-onboard__later { opacity: .45; }
+
+/* /agent: committed vs. the total limit. */
+.cb-meter { height: 8px; border: 1px solid var(--line-bright); border-radius: 999px; overflow: hidden; }
+.cb-meter__fill { height: 100%; background: var(--ink); transition: width var(--dur-hover) ease; }
