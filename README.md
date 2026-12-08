@@ -2,8 +2,6 @@
 
 **Post-dated stablecoin cheques with a post-quantum payout seal**, on QDay Aevum testnet (chain 44005).
 
-Formerly Chequebook. The name changed on the site and in the docs only: the webhook headers (`X-Chequebook-*`), the DNS record (`_chequebook.<domain>`, `chequebook-verify=`), the key card file format, the `@chequebook/*` packages and the on-chain PQ domain (`"Chequebook/v1"`) keep the old name, so integrations and existing key cards keep working.
-
 A customer writes a small book of dated **tUSD8** cheques to a business in one sitting. Each cheque:
 - can only be cashed on or after its date, for exactly its amount
 - always lands at the business's **payout address, sealed with ML-DSA-65** and verified on-chain
@@ -92,6 +90,8 @@ apps/web/           Next.js frontend: payer pages, merchant console with the ML-
 scripts/            spikes, vectors, verify, seed, demo flow, drill, proof, cron-job.org setup, make dev
 docs/               specs, phase reports, architecture, security, workflows, webhooks, API, deploy, PROOF, DEMO runbook, design system
 ```
+
+**Internal names.** Code-level identifiers still use `chequebook`: the `@chequebook/*` packages, webhook headers (`X-Chequebook-*`), the DNS record (`_chequebook.<domain>`, `chequebook-verify=`), the key card file format and the on-chain PQ domain (`"Chequebook/v1"`). They are kept stable so integrations and existing key cards keep working.
 
 ## Run it
 ```bash
