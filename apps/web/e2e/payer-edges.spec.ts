@@ -76,7 +76,7 @@ test("BOOK_EXISTS offers \"Open your book\" for that plan", async ({ page }) => 
   ] } }));
   await openPlan(page);
   await page.getByRole("button", { name: /^Write 3 cheques$/ }).click();
-  await expect(page.getByText("You've already written this chequebook.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("You've already written this cheque book.")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("link", { name: "Open your book" })).toHaveAttribute("href", "/book/existing-book");
 });
 

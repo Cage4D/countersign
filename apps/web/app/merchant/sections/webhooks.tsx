@@ -53,7 +53,7 @@ function Endpoint({ me }: { me: Me }) {
       <form className="flex flex-col gap-3" onSubmit={save}>
         <div className="cb-field">
           <label htmlFor={id}>Endpoint URL</label>
-          <input id={id} className="cb-input cb-mono" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.com/chequebook" spellCheck={false}
+          <input id={id} className="cb-input cb-mono" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://example.com/countersign" spellCheck={false}
             aria-invalid={(url && !https) || undefined} />
           {url && !https ? <span className="cb-field__hint cb-field__hint--err">Use an https:// URL.</span>
             : <span className="cb-field__hint">We POST signed events here: cheques cashed, bounced and cancelled, payout and key changes. <a className="cb-link" href={DOCS} target="_blank" rel="noreferrer">How to verify them</a>.</span>}

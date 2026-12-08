@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconNotebook } from "@tabler/icons-react";
+import { IconWritingSign } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { useAccount, useBlockNumber, useConnect, useSwitchChain } from "wagmi";
 import { aevum } from "@chequebook/shared";
@@ -40,7 +40,7 @@ type ViewProps = {
 export function TopBarView({ network, address, hideLinks, current, onConnect, onSwitch, connecting, switching, block, pulse, walletNote }: ViewProps) {
   return (
     <header className="cb-top">
-      <Link className="cb-top__brand" href="/"><Icon as={IconNotebook} />Chequebook</Link>
+      <Link className="cb-top__brand" href="/"><Icon as={IconWritingSign} />Countersign</Link>
       {!hideLinks && (
         <nav className="cb-top__links" aria-label="Main">
           {LINKS.map(l => (

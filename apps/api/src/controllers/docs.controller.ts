@@ -14,7 +14,7 @@ export class DocsController {
   @Header("content-type", "text/html; charset=utf-8")
   @Header("content-security-policy", "default-src 'none'; script-src https://unpkg.com 'unsafe-inline'; style-src https://unpkg.com 'unsafe-inline'; img-src data: https:; connect-src 'self'")
   docs() {
-    return `<!doctype html><html><head><meta charset="utf-8"><title>Chequebook API</title>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Countersign API</title>
 <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"></head>
 <body><div id="ui"></div><script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
 <script>SwaggerUIBundle({ url: "openapi.json", dom_id: "#ui", withCredentials: true });</script></body></html>`;

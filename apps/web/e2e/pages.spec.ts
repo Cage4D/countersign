@@ -6,7 +6,7 @@ const RECEIPT = "/r/0xdb8de11ae1f1d8f2ea50d09856385c8117164ca27b990221004a9c6344
 const SHOTS = process.env.SHOTS_DIR;
 
 const PAGES: [string, RegExp][] = [
-  ["/", /Chequebook|cheque/i],
+  ["/", /Countersign/],
   ["/p/1", /Write 3 cheques|Connect/i],
   [`/book/${BOOK}`, /of 3 cashed/],
   ["/books", /Your cheque books/],

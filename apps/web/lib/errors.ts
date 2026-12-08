@@ -15,7 +15,7 @@ export function errorCopy(code: string, ctx: { status?: string; message?: string
     case "BAD_CHEQUE_SET": return e("Something's off with the schedule. Reload the plan and try again.", "refresh");
     case "BAD_START_TIME": return e("The start time passed before your book was sent. Write the cheques again: they now start from now.", undefined, "neutral");
     case "NONCE_USED":
-    case "BOOK_EXISTS": return e("You've already written this chequebook.", "open-book", "neutral");
+    case "BOOK_EXISTS": return e("You've already written this cheque book.", "open-book", "neutral");
     case "PLAN_INACTIVE":
     case "PLAN_NOT_FOUND": return e("This plan isn't available.");
     case "CANCEL_NOT_ALLOWED": return e(`This cheque already moved on${ctx.status ? ` (it's ${ctx.status.toLowerCase().replace(/_/g, " ")})` : ""}. Refreshing.`, "refresh", "neutral");
@@ -35,7 +35,7 @@ export function errorCopy(code: string, ctx: { status?: string; message?: string
     case "BAD_REQUEST": return e("That request wasn't valid. Check the link or the details you entered.");
     case "DEMO_DISABLED": return e("Demo features are turned off on this deployment.", undefined, "neutral");
     case "FORBIDDEN": return e("This wallet isn't allowed to do that.", undefined, "neutral");
-    case "NETWORK": return e("We couldn't reach Chequebook. Check your connection and try again.", "retry");
+    case "NETWORK": return e("We couldn't reach Countersign. Check your connection and try again.", "retry");
     case "RELAYER_UNAVAILABLE":
     case "DRILL_UNAVAILABLE":
     case "INTERNAL":

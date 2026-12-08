@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { TopBar } from "./TopBar.tsx";
 
-/** Every Chequebook page: top bar, flat black page, and the honest-limits footer. The grid lives only in <Stage>. */
+/** Every Countersign page: top bar, flat black page, and the honest-limits footer. The grid lives only in <Stage>. */
 export function SiteFrame({ children, hideLinks, grid = false }: { children: ReactNode; hideLinks?: boolean; grid?: boolean }) {
   return (
     <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>

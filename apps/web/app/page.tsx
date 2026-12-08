@@ -9,9 +9,9 @@ export default function Home() {
   return (
     <SiteFrame>
       <div className="cb-page cb-page--wide" style={{ gap: "var(--space-16)" }}>
-        <section className="cb-split cb-split--even" style={{ alignItems: "center" }} aria-label="Chequebook">
+        <section className="cb-split cb-split--even" style={{ alignItems: "center" }} aria-label="Countersign">
           <div className="flex flex-col gap-6">
-            <span className="cb-coord">CHEQUEBOOK · AEVUM TESTNET</span>
+            <span className="cb-coord">COUNTERSIGN · AEVUM TESTNET</span>
             <h1 className="t-display-xl" style={{ margin: 0 }}>Pay on a schedule with a book of signed cheques.</h1>
             <p className="t-body" style={{ margin: 0, color: "var(--ink-2)", maxWidth: 560 }}>
               Write every cheque up front. There&apos;s no allowance and no deposit, and you can cancel any future cheque for free.

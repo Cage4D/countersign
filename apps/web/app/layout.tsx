@@ -10,8 +10,11 @@ const manrope = Manrope({ subsets: ["latin"], weight: ["300", "400", "500"], var
 const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["300", "400"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Chequebook", template: "%s · Chequebook" },
+  title: { default: "Countersign", template: "%s · Countersign" },
   description: "Pay a merchant on a schedule with a book of signed cheques. No allowance, no deposit, cancel any future cheque for free.",
+  applicationName: "Countersign",
+  openGraph: { siteName: "Countersign", title: "Countersign", description: "Pay a merchant on a schedule with a book of signed cheques, with a payout sealed by a post-quantum key." },
+  twitter: { card: "summary", title: "Countersign", description: "Pay a merchant on a schedule with a book of signed cheques, with a payout sealed by a post-quantum key." },
 };
 export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 

@@ -87,6 +87,6 @@ export async function parseFile(file: Blob): Promise<Parsed> {
     j.secretKey = ""; // drop the parsed string reference as soon as we have bytes
     return { kind: "plain", publicKey: j.publicKey as Hex, sk, label: typeof j.label === "string" ? j.label : undefined };
   }
-  throw new KcError("BAD_FILE", "not a Chequebook key card");
+  throw new KcError("BAD_FILE", "not a Countersign key card");
 }
 

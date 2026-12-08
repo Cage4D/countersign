@@ -40,7 +40,7 @@ export function NorthwindPanel({ status, now = serverNow() }: { status: DemoMerc
             {status.lastEvents.map(e => <LogRow key={e.id} e={e} />)}
           </ul>
         )}
-      <p className="nw-muted" style={{ margin: "16px 0 0", fontSize: 11 }}>Demo merchant site. Receives Chequebook webhooks.</p>
+      <p className="nw-muted" style={{ margin: "16px 0 0", fontSize: 11 }}>Demo merchant site. Receives Countersign webhooks.</p>
     </div>
   );
 }

@@ -59,7 +59,7 @@ export function ChequeCard({ cheque, count, payee, amountDisplay, variant = "ful
   return (
     <article className={cls} {...a11y}>
       <div className="cb-cheque__head"><span>No. {n}/{count}</span><span>{hideDates ? "\u00a0" : chequeDate(after)}</span></div>
-      <p className="cb-cheque__fine">Can only be cashed by the Chequebook registry, into the sealed payout</p>
+      <p className="cb-cheque__fine">Can only be cashed by the Countersign registry, into the sealed payout</p>
       <div className="cb-cheque__payee"><small>Pay to</small>{payee}</div>
       <div className="cb-cheque__row">
         <span className="cb-cheque__amt">{amountDisplay}<small>tUSD8</small></span>

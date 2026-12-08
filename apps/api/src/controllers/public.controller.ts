@@ -72,7 +72,7 @@ export class PublicController {
     const rc = await pub().getTransactionReceipt({ hash: txHash as Hex }).catch(() => null);
     if (!rc) throw new AppError("NOT_FOUND", "transaction not found", 404);
     const log = rc.logs.find(l => l.logIndex === logIndex && l.address.toLowerCase() === REGISTRY.toLowerCase());
-    if (!log) throw new AppError("NOT_FOUND", "no Chequebook event at that log index", 404);
+    if (!log) throw new AppError("NOT_FOUND", "no Countersign event at that log index", 404);
     const d = decodeEventLog({ abi: chequeRegistryAbi, data: log.data, topics: log.topics });
     const args = d.args as Record<string, any>;
     const [block, head] = await Promise.all([pub().getBlock({ blockNumber: rc.blockNumber }), pub().getBlockNumber()]);

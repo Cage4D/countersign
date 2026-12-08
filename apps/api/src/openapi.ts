@@ -15,7 +15,7 @@ export const ROUTES: Route[] = [
   { method: "get", path: "/chequebooks/{id}", summary: "Book with cheque statuses, dates and tx links", tag: "cheques", params: ["id"] },
   { method: "get", path: "/chequebooks", summary: "A payer's books", tag: "cheques", query: ["payer"] },
   { method: "post", path: "/chequebooks/{id}/cheques/{i}/cancel", summary: "Gasless cancel: CancelAuthorization signature; relayer submits", tag: "cheques", params: ["id", "i"], body: zCancelCheque, status: 202 },
-  { method: "get", path: "/receipts/{txHash}/{logIndex}", summary: "Public receipt for one Chequebook event", tag: "public", params: ["txHash", "logIndex"] },
+  { method: "get", path: "/receipts/{txHash}/{logIndex}", summary: "Public receipt for one Countersign event", tag: "public", params: ["txHash", "logIndex"] },
   { method: "get", path: "/merchants/{id}/public", summary: "Merchant name, domain badge, sealed payout, pending change", tag: "public", params: ["id"] },
   { method: "post", path: "/merchants/pq/self-test", summary: "Check an ML-DSA-65 key/signature against the deployed verifier (eth_call)", tag: "public", body: zPqSelfTest },
   { method: "post", path: "/auth/nonce", summary: "SIWE nonce (single use, 10 min)", tag: "auth" },
@@ -68,7 +68,7 @@ export function openapiDoc(serverUrl: string) {
   }
   return {
     openapi: "3.1.0",
-    info: { title: "Chequebook API", version: "1.0.0", description: "Post-dated tUSD8 cheques with an ML-DSA-65 sealed payout route on QDay Aevum (44005). Amounts are base-unit strings (6 dp) with a `display` twin; addresses are lowercase; errors are `{ error: { code, message } }`." },
+    info: { title: "Countersign API", version: "1.0.0", description: "Post-dated tUSD8 cheques with an ML-DSA-65 sealed payout route on QDay Aevum (44005). Amounts are base-unit strings (6 dp) with a `display` twin; addresses are lowercase; errors are `{ error: { code, message } }`." },
     servers: [{ url: serverUrl }],
     components: { securitySchemes: { session: { type: "apiKey", in: "cookie", name: "cb_session" } } },
     paths,

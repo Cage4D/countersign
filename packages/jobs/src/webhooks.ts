@@ -110,7 +110,7 @@ export async function webhooksPass(budgetMs = env().TICK_BUDGET_MS) {
 /** `POST /merchants/me/webhook/test`: enqueue + deliver a ping right away. */
 export async function sendPing(merchantId: number) {
   const eventId = `ping:${randomUUID()}`;
-  const queued = await db().$transaction(tx => enqueueWebhook(tx, merchantId, eventId, "ping", { merchantId, message: "Chequebook webhook test" }, undefined, true)); // leased: delivered inline below, not by a concurrent pass
+  const queued = await db().$transaction(tx => enqueueWebhook(tx, merchantId, eventId, "ping", { merchantId, message: "Countersign webhook test" }, undefined, true)); // leased: delivered inline below, not by a concurrent pass
   if (!queued) return null;
   const row = await db().webhookDelivery.findFirstOrThrow({ where: { merchantId, eventId, attempt: 1 } });
   return { eventId, ...(await deliver(row)) };

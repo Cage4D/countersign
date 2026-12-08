@@ -24,7 +24,7 @@ export function useSignIn() {
       const { nonce } = await api<{ nonce: string }>("/auth/nonce", { method: "POST", body: {} });
       const message = createSiweMessage({
         domain: window.location.host, address, chainId: aevum.id, nonce, uri: window.location.origin, version: "1",
-        statement: "Sign in to Chequebook as merchant admin",
+        statement: "Sign in to Countersign as merchant admin",
       });
       const signature = await withAccess(address, () => signMessageAsync({ message }));
       const body = zSiweVerify.parse({ message, signature });

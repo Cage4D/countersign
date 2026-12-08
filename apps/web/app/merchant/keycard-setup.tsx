@@ -14,7 +14,7 @@ import { pillBlur } from "@/lib/motion-tokens.ts";
 
 const CARD_ERRORS: Record<string, string> = {
   WRONG_PASSPHRASE: "That passphrase doesn't open this key card.",
-  BAD_FILE: "That file isn't a Chequebook key card.",
+  BAD_FILE: "That file isn't a Countersign key card.",
   KEY_MISMATCH: "This key card is damaged: its secret doesn't match its public key.",
   WEAK_PASSPHRASE: `Use at least ${MIN_PASSPHRASE} characters.`,
   NOT_FOUND: "This browser doesn't hold that key card.",
@@ -139,7 +139,7 @@ export function KeyCardSetup({ label, onReady, mode: initialMode = "create", all
       <p className="cb-muted" style={{ margin: 0 }}>
         {mode === "create"
           ? "We generate an ML-DSA-65 key in this browser and encrypt it with your passphrase. It never leaves this device unencrypted, and it is never sent to us."
-          : "Choose a Chequebook key card file. For an encrypted card, enter its passphrase. For the plaintext demo card, choose a passphrase to encrypt it with."}
+          : "Choose a Countersign key card file. For an encrypted card, enter its passphrase. For the plaintext demo card, choose a passphrase to encrypt it with."}
       </p>
       {mode === "import" && (
         <div className="cb-field">

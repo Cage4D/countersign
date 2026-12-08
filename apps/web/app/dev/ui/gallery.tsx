@@ -60,7 +60,7 @@ function GalleryInner() {
 
   return (
     <div className="cb-root" style={{ minHeight: "100dvh", padding: 48 }}>
-      <h1 className="cb-display-l" style={{ marginBottom: 8 }}>Chequebook Design System</h1>
+      <h1 className="cb-display-l" style={{ marginBottom: 8 }}>Countersign Design System</h1>
       <p className="cb-muted" style={{ margin: "0 0 40px" }}>React wrappers over docs/design-system, with sample data.</p>
 
       <Section name="AddressChip"><Row><AddressChip address={PAYER} /><AddressChip address={PAYOUT} explorer={false} /></Row></Section>
