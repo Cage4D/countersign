@@ -17,12 +17,20 @@
     "drill": "tsx --env-file=../.env drill.ts",
     "proof": "tsx --env-file=../.env proof.ts",
     "verify-domain": "tsx --env-file=../.env verify-domain.ts",
-    "agent-payer": "tsx agent-payer.ts"
+    "agent-payer": "tsx agent-payer.ts",
+    "agent-mcp": "tsx agent-mcp.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@chequebook/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/hashes": "^2.4.0",
     "@noble/post-quantum": "^0.7.1",
-    "viem": "^2.58.8"
+    "viem": "^2.58.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
   }
 }
