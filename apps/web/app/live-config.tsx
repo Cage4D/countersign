@@ -1,5 +1,6 @@
 "use client";
 import { AddressChip } from "@/components/AddressChip.tsx";
+import { CashierStatus } from "@/components/CashierStatus.tsx";
 import { ErrorCallout } from "@/components/ErrorCallout.tsx";
 import { Spinner } from "@/components/icons.tsx";
 import { duration } from "@/lib/format.ts";
@@ -19,6 +20,7 @@ export function LiveConfig() {
           <dt className="cb-muted">Registry</dt><dd style={{ margin: 0 }}><AddressChip address={data.addresses.registry} label="registry" /></dd>
           <dt className="cb-muted">tUSD8</dt><dd style={{ margin: 0 }}><AddressChip address={data.addresses.tusd8} label="tUSD8" /></dd>
           <dt className="cb-muted">Payout changes</dt><dd style={{ margin: 0 }}>take {duration(data.routeDelay)}, customers told first</dd>
+          <dt className="cb-muted">Cashier</dt><dd style={{ margin: 0 }}><CashierStatus style={{ fontSize: "inherit" }} /></dd>
           <dt className="cb-muted">Mode</dt><dd style={{ margin: 0 }}>{data.demoMode ? "Demo (test funds and nudges on)" : "Standard"}</dd>
         </dl>
       )}

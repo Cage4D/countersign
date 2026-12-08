@@ -1,6 +1,7 @@
 export { AddressChip } from "./AddressChip.tsx";
 export { Button, ButtonLink } from "./Button.tsx";
 export { ChequeCard, type BookCheque } from "./ChequeCard.tsx";
+export { CashierStatus } from "./CashierStatus.tsx";
 export { ChequeRow } from "./ChequeRow.tsx";
 export { Countdown } from "./Countdown.tsx";
 export { DomainBadge } from "./DomainBadge.tsx";

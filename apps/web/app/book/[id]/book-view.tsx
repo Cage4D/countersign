@@ -9,8 +9,9 @@ import { Spinner } from "@/components/icons.tsx";
 import { api, isApiError } from "@/lib/api.ts";
 import { useCancel } from "@/lib/cancel.ts";
 import { describeError } from "@/lib/errors.ts";
-import { planSummary, shortAddr, shortDateTime, toDate } from "@/lib/format.ts";
+import { planSummary, shortAddr, shortDateTime, timeHM, toDate } from "@/lib/format.ts";
 import { useApiConfig, useBook, useMerchantPublic, useReceiptHref } from "@/lib/queries.ts";
+import { cashierState, useHealth } from "@/lib/tick-health.ts";
 import { useNow } from "@/lib/use-now.ts";
 import { useWallet } from "@/lib/wallet.ts";
 
@@ -44,6 +45,9 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
   const next = book.cheques.find(c => c.status === "UPCOMING" && toDate(c.dueAt).getTime() > now);
   const dueNow = book.cheques.find(c => (c.status === "UPCOMING" || c.status === "CASHING") && now && toDate(c.dueAt).getTime() <= now && toDate(c.expiresAt).getTime() > now);
   const first = book.cheques[0];
+  // Only while something is due: then a stopped cashier is the reason nothing happens, and we say so.
+  const health = useHealth(!!dueNow);
+  const cashier = dueNow ? cashierState(health.data, now) : { state: "unknown" as const };
 
   const guard = (): boolean => {
     if (!w.connected) { w.connect(); return false; }
@@ -61,6 +65,12 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
             {cancel.progress ? `Signing ${cancel.progress.i} of ${cancel.progress.k}` : "Cancel my remaining cheques"}
           </Button>
         )} />
+      {cashier.state === "stalled" && (
+        <NoticeBanner variant="delay" title="Cashing is delayed">
+          {cashier.since ? <>The cashier hasn&apos;t run since {timeHM(cashier.since)}. </> : <>The cashier isn&apos;t running right now. </>}
+          Your cheques are safe and will cash when it resumes, within their window.
+        </NoticeBanner>
+      )}
       {lowBalance && first && first.status !== "CASHED" && (
         <NoticeBanner variant="warn" title={`Top up before ${shortDateTime(first.dueAt)}`}>
           Your balance is below cheque 1. It will bounce, then be retried.
