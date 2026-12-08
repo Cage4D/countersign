@@ -1,6 +1,6 @@
 # Phase Report: FE-6 Fix list, agent as payer
 
-**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. One item waits on you (below): the merchant e2e (8). The agent wallet (14) is deployed on Aevum and has paid a plan: an agent wrote a 3-cheque book and all three were cashed. The home page now has a section on it. Sign out everywhere (11) was built after you approved the design, and the `ALLOW_LOCAL_SIWE` flag (13) is merged with the Vercel variable set.
+**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. The merchant flow e2e (8) runs on a local fork of Aevum, so it needs no funded key from you. The agent wallet (14) is deployed on Aevum and has paid a plan: an agent wrote a 3-cheque book and all three were cashed. The home page now has a section on it. Sign out everywhere (11) was built after you approved the design, and the `ALLOW_LOCAL_SIWE` flag (13) is merged with the Vercel variable set.
 
 ## Checks
 | Check | Result |
@@ -33,6 +33,14 @@
 6. **INTEGRATION.md** (`5a51caa`, §8 in `668ed02`): how Chequebook uses Aevum: EIP-3009 cheques, the ML-DSA-65 verifier and adapter, the self-test and the MCOPY edge case, legacy transactions, gas per action, RPC and explorer quirks, ERC-1271 payers, and the agent as payer.
 7. **ROADMAP.md** (`64215da`): the problem, who pays, the first 100 users, and six roadmap items in order.
 
+### P3, item 8: merchant flow e2e, on a fork (no funded key needed)
+- **How.** `e2e/merchant-flow.spec.ts` starts a local anvil fork of Aevum (Shanghai, `--auto-impersonate`) and routes the browser's RPC to it; the test wallet sends its transactions there, with gas from `anvil_setBalance`. Nothing is spent and nothing reaches Aevum. The real registry and ML-DSA-65 verifier run on the fork, so every key card signature is checked on-chain as on Aevum.
+- **What's mocked, and why.** Only `/v1/merchants/*`, because the deployed API can't see the fork. `e2e/merchant-fork.ts` answers those the way the API does: digests from the fork's `pqDigest`, the merchant from `merchants(id)`, plans from `PlanCreated`, and relayer transactions sent to the fork. Config and public pages are the live API.
+- **Covered**, in one browser (the key cards live in its storage): register (a real key card made in the page, `registerMerchant` from the admin wallet), rename, CSV export, create and deactivate a plan, schedule a payout change and cancel it, rotate the key card (both cards sign), webhooks (https only, the secret shown once and gone after a reload, test ping, delivery log) and the domain TXT record with `DNS_RECORD_NOT_FOUND`. Each step checks the fork's state, not just the page.
+- **Bug found.** The "Download CSV" link had a bare `download` attribute, which overrides the API's filename, so the file saved as `events.csv`. It now saves as `chequebook-events.csv`.
+- **Proof.** Four mutations each fail their step: the bare `download`, deactivating the wrong plan id, posting the old payout in the change, and swapping the two rotation signatures.
+- **Live variant.** `E2E_LIVE=1 E2E_MERCHANT_KEY=…` signs a real merchant in against the deployed API and opens each section, read-only. Skipped by default. Needs foundry (`anvil`) for the fork tests.
+
 ### P3
 9. **Payer edge cases** (`5e0497c`): reject mid-book then resume (4 prompts, one POST with all three), `BOOK_EXISTS` → "Open your book", a switched account clears the kept signatures, someone else's book has no Cancel, and the route-change notice counts "Signing 1 / 2 / 3 of 3". Each test was checked against a mutation of the code it guards.
 10. **Pure API rules** (`f717c48`): start-time window, complete cheque set, rate-limit window and stale ticks as pure functions, used by the controllers and tested with no environment.
@@ -55,7 +63,6 @@ Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f3611
 ## Waiting on you
 | # | Item | What's needed |
 |---|---|---|
-| 8 | Merchant flow e2e | How to provide a test merchant and a funded test admin key through env (never committed). Nothing built yet beyond the key-card tick spec |
 | — | Demo faucet | Funding the agent wallet took 0.51 tUSD8 from the faucet, which holds 0.69 now: about one more public claim. Top it up before the next demo |
 
 ### P4, item 13: `ALLOW_LOCAL_SIWE` (`6c2b63f`)
