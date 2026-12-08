@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/Button.tsx";
 import { SiteFrame } from "@/components/SiteFrame.tsx";
 import { HeroScene, HowItWorks, RecentActivity } from "./home-sections.tsx";
 import { LiveConfig } from "./live-config.tsx";
+import { AgentSection } from "./agent-section.tsx";
 
 export default function Home() {
   return (
@@ -25,6 +26,7 @@ export default function Home() {
           <HeroScene />
         </section>
         <HowItWorks />
+        <AgentSection />
         <div className="cb-split" style={{ alignItems: "start" }}>
           <RecentActivity />
           <LiveConfig />
