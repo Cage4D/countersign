@@ -319,6 +319,7 @@ dialog.cb-modal:not([open]), dialog.cb-modal:not([open])::backdrop { opacity: 0;
 :is(.cb-chip, .cb-chip__out)[data-status=DUE] { --chip-ic: var(--status-pending); }
 :is(.cb-chip, .cb-chip__out)[data-status=LAPSED] { --chip-ic: var(--status-closed); }
 .cb-chip[data-status=LAPSED] { color: var(--gloss-ink-2); }
+:is(.cb-chip, .cb-chip__out)[data-status=REFUSED] { --chip-ic: var(--status-bounced); }
 
 /*
  * Segmented switch (key card: Create new / Import a file). A recessed black track; the choice is a darker glass pill

@@ -50,7 +50,7 @@ function GalleryInner() {
     validAfter: c.validAfter.toString(), validBefore: c.validBefore.toString(), dueAt: iso(Number(c.validAfter) * 1000), expiresAt: iso(Number(c.validBefore) * 1000),
     attempts: i === 1 ? 2 : i === 0 ? 1 : 0, nextAttemptAt: i === 1 ? iso(now + 60_000) : null,
     cashTx: i === 0 ? TX as `0x${string}` : null, cashTxUrl: null, cancelTx: null, cancelTxUrl: null,
-    lastBounceTx: i === 1 ? TX2 as `0x${string}` : null, lastBounceTxUrl: null,
+    lastBounceTx: i === 1 ? TX2 as `0x${string}` : null, lastBounceTxUrl: null, lastRevert: null,
   }));
 
   const [signed, setSigned] = useState(true);

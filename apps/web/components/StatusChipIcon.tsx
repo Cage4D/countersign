@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { IconCircleCheck, IconCircleX, IconClock, IconClockPlay, IconHourglassEmpty, IconRotateClockwise, type Icon as TablerIcon } from "@tabler/icons-react";
+import { IconBan, IconCircleCheck, IconCircleX, IconClock, IconClockPlay, IconHourglassEmpty, IconRotateClockwise, type Icon as TablerIcon } from "@tabler/icons-react";
 import type { ShownStatus } from "./StatusChip.tsx";
 import { Icon, Spinner } from "./icons.tsx";
 
@@ -8,6 +8,7 @@ const ICONS: Record<ShownStatus, TablerIcon | "spin"> = {
   UPCOMING: IconClock,
   DUE: IconClockPlay,
   LAPSED: IconHourglassEmpty,
+  REFUSED: IconBan,
   CASHING: "spin",
   CASHED: IconCircleCheck,
   BOUNCED: IconRotateClockwise,

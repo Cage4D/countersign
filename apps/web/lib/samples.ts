@@ -28,7 +28,7 @@ export function sampleCheques(start: number, statuses: ChequeStatus[], everySec 
       expiresAt: before.toISOString(),
       attempts: status === "CASHED" ? 1 : 0,
       nextAttemptAt: null,
-      cashTx: null, cashTxUrl: null, cancelTx: null, cancelTxUrl: null, lastBounceTx: null, lastBounceTxUrl: null,
+      cashTx: null, cashTxUrl: null, cancelTx: null, cancelTxUrl: null, lastBounceTx: null, lastBounceTxUrl: null, lastRevert: null,
     } satisfies ChequeView;
   });
 }

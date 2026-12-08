@@ -8,7 +8,7 @@ Set the URL with `PUT /v1/merchants/me/webhook { url }`. It returns the signing 
 | `cheque.cashed` | `ChequeCashed`: the amount was forwarded to the sealed payout |
 | `cheque.bounced` | `ChequeBounced`: the payer couldn't cover it. Includes `bounceCount` and `nextAttemptAt` |
 | `cheque.cancelled` | Cancelled by the payer, via the registry or directly on tUSD8 |
-| `cheque.expired` | Its cash window passed without a successful cash |
+| `cheque.expired` | Its cash window passed without a successful cash. Includes `bounces` and `lastRevert`: the registry error that stopped the relayer (e.g. `BadChequeSignature` for a revoked agent wallet), or `null` when it simply wasn't funded |
 | `route.change_scheduled` | A PQ-signed payout change was scheduled. Includes `newPayout` and `activeAt` |
 | `route.change_cancelled` | The pending change was cancelled |
 | `route.changed` | The change activated after the delay. Includes `oldPayout` and `newPayout` |

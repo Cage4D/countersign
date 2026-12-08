@@ -9,6 +9,7 @@ import { Spinner } from "@/components/icons.tsx";
 import { api, isApiError } from "@/lib/api.ts";
 import { useCancel } from "@/lib/cancel.ts";
 import { describeError } from "@/lib/errors.ts";
+import { revertReason } from "@/lib/revert-reason.ts";
 import { planSummary, shortAddr, shortDateTime, timeHM, toDate } from "@/lib/format.ts";
 import { useApiConfig, useBook, useMerchantPublic, useReceiptHref } from "@/lib/queries.ts";
 import { cashierState, useHealth } from "@/lib/tick-health.ts";
@@ -106,7 +107,7 @@ function Book({ book, now, lowBalance }: { book: ChequebookView; now: number; lo
           <div className="flex flex-col gap-2">
             <span className="cb-coord">PROGRESS</span>
             <span className="cb-display-l">{cashed} of {n} cashed</span>
-            {dueNow ? <span className="cb-muted" role="status">Cheque {dueNow.i + 1} is due{dueNow.status === "CASHING" ? " and being cashed" : ". Cashing usually takes about a minute"}.</span>
+            {dueNow ? <span className="cb-muted" role="status">Cheque {dueNow.i + 1} is due{dueNow.status === "CASHING" ? " and being cashed" : dueNow.lastRevert ? ` but can't be cashed. ${revertReason(dueNow.lastRevert)}` : ". Cashing usually takes about a minute"}.</span>
               : next ? <Countdown target={next.dueAt} size="lg" coord={`CHEQUE ${next.i + 1} DUE IN`} zeroMessage={`Cheque ${next.i + 1} can be cashed now`} />
               : <span className="cb-muted">{remaining.length ? "Nothing due right now." : "No cheques left to cash."}</span>}
           </div>

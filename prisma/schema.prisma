@@ -74,6 +74,7 @@ model Cheque {
   cashTx        String?
   cancelTx      String?
   cancelSig     Json? // {v,r,s} when the payer requests a cancel
+  lastRevert    String? // registry error from the relayer's last tryCash check (e.g. BadChequeSignature once an agent is revoked); cleared when a cash is sent
   updatedAt     DateTime     @updatedAt
 
   @@unique([bookId, i])

@@ -4,7 +4,7 @@ import { amountDisplay, iso } from "../common/http.ts";
 
 type M = { id: number; name: string; admin: string; payout: string; pendingPayout: string | null; pendingAt: Date | null; pqKeyHash: string; registerTx: string | null; domain: string | null; domainVerifiedAt: Date | null };
 type P = { id: number; merchantId: number; name: string; amount: bigint; interval: number; count: number; cashWindow: number; active: boolean; createTx: string | null };
-type C = { i: number; nonce: string; status: string; validAfter: bigint; validBefore: bigint; attempts: number; nextAttemptAt: Date | null; cashTx: string | null; cancelTx: string | null };
+type C = { i: number; nonce: string; status: string; validAfter: bigint; validBefore: bigint; attempts: number; nextAttemptAt: Date | null; cashTx: string | null; cancelTx: string | null; lastRevert?: string | null };
 
 const addrUrl = (a: string) => `${aevum.blockExplorers.default.url}/address/${a}`;
 
@@ -53,4 +53,5 @@ export const chequeView = (c: C, amount: bigint, bounce?: { tx: string; url: str
   cancelTxUrl: c.cancelTx ? explorerTx(c.cancelTx) : null,
   lastBounceTx: bounce?.tx ?? null,
   lastBounceTxUrl: bounce?.url ?? null,
+  lastRevert: c.lastRevert ?? null,
 });

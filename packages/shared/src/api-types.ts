@@ -88,6 +88,12 @@ export type ChequeView = {
   cancelTxUrl: string | null;
   lastBounceTx: Hex | null;
   lastBounceTxUrl: string | null;
+  /**
+   * The registry error from the relayer's last check of `tryCash`, while the cheque can't be cashed for a reason other
+   * than funds or timing: `BadChequeSignature` (the payer's ERC-1271 wallet stopped accepting it, e.g. a revoked
+   * AgentWallet), `PlanInactive`, `ChequeUsed`, … Null once a cash is sent, or if no check has failed.
+   */
+  lastRevert: string | null;
 };
 
 /** GET /chequebooks/:id */

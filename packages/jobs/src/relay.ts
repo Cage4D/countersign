@@ -11,6 +11,8 @@ import { amountDisplay6 } from "./indexer.ts";
 const CASH_LEASE_MS = 90_000;
 const CANCEL_LEASE_MS = 120_000;
 const BATCH = 10;
+/** After a revert that isn't about timing (BadChequeSignature, PlanInactive, …), check again a minute later, not every pass. */
+const REVERT_RETRY_MS = 60_000;
 
 /** Registry custom-error name of a simulation revert, or null for transport errors. */
 function revertName(e: unknown): string | null {
@@ -47,7 +49,9 @@ export async function cashPass(deadline: number) {
       const err = revertName(e);
       if (err === "NotDue") await db().cheque.update({ where: { id: c.id }, data: { nextAttemptAt: new Date((Number(c.validAfter) + 1) * 1000) } });
       else if (err === "Expired") await expireOne(c.id);
-      else if (err) await db().cheque.update({ where: { id: c.id }, data: { nextAttemptAt: null } }); // ChequeUsed / PlanInactive / …: the indexer or expiry settles it
+      // BadChequeSignature (an ERC-1271 payer such as a revoked AgentWallet), PlanInactive, ChequeUsed, …: keep the reason so
+      // the book and cheque.expired can say why it never cashed. The indexer or expiry settles it; until then, retry each minute.
+      else if (err) await db().cheque.update({ where: { id: c.id }, data: { nextAttemptAt: new Date(Date.now() + REVERT_RETRY_MS), lastRevert: err } });
       // transport error: keep the lease, retry next pass
       deferred++;
       continue;
@@ -57,7 +61,7 @@ export async function cashPass(deadline: number) {
       await sendRelayerTx({
         kind: "CASH", ref: c.id, to: REGISTRY, gas: (gas * 12n) / 10n, dedupe: true,
         data: encodeFunctionData({ abi: chequeRegistryAbi, functionName: "tryCash", args }),
-        onSent: async tx => { await tx.cheque.update({ where: { id: c.id }, data: { status: "CASHING", nextAttemptAt: null } }); },
+        onSent: async tx => { await tx.cheque.update({ where: { id: c.id }, data: { status: "CASHING", nextAttemptAt: null, lastRevert: null } }); },
       });
       sent++;
     } catch (e) {
@@ -128,7 +132,7 @@ async function expireOne(id: string) {
     await tx.cheque.update({ where: { id }, data: { status: "EXPIRED", nextAttemptAt: null } });
     await enqueueWebhook(tx, c.book.plan.merchantId, `expired:${c.id}`, "cheque.expired", {
       merchantId: c.book.plan.merchantId, planId: c.book.planId, chequebookId: c.bookId, payer: c.book.payer, index: c.i, nonce: c.nonce,
-      amount: c.book.plan.amount.toString(), amountDisplay: amountDisplay6(c.book.plan.amount), validBefore: c.validBefore.toString(), bounces: c.attempts,
+      amount: c.book.plan.amount.toString(), amountDisplay: amountDisplay6(c.book.plan.amount), validBefore: c.validBefore.toString(), bounces: c.attempts, lastRevert: c.lastRevert,
     });
   });
 }

@@ -165,7 +165,7 @@ if (from.code.length > 0) {
 
 `isValidSignature` returns valid only for a digest that was approved **and** is signed by the current agent. So:
 - **A stolen or confused agent key can't overspend.** Anything over the caps reverts on-chain before a cheque exists.
-- **`revoke()` stops every outstanding cheque at once.** The registry then reverts `BadChequeSignature` on each, so the relayer can't cash them. `setAgent` rotates the key with the same effect on the old key's cheques.
+- **`revoke()` stops every outstanding cheque at once.** The registry then reverts `BadChequeSignature` on each, so the relayer can't cash them. It records the revert on the cheque (`lastRevert` in the API and in `cheque.expired`), so the book shows "Can't be cashed" with the reason instead of a balance bounce, and checks again once a minute until the window closes. `setAgent` rotates the key with the same effect on the old key's cheques.
 - **A cancelled cheque gives its amount back to the cap.** `cancelCheque(nonce)` cancels through `registry.cancel`, so the indexer sees it like any other cancel. Cashed cheques stay counted: the total cap is a lifetime budget.
 
 ```ts

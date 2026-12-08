@@ -216,6 +216,31 @@ describe("hands-off cheque lifecycle via ticks", () => {
     await tickUntil(async () => (await db().demoReceiverEvent.count({ where: { type: "cheque.expired" } })) === 3);
   }, 120_000);
 
+  it("a cheque the registry refuses (BadChequeSignature) keeps the reason through to EXPIRED and cheque.expired", async () => {
+    const start = (await chainNow()) + 5n;
+    const book = await writeBook(start);
+    // What a revoked AgentWallet looks like to the relayer: tryCash reverts BadChequeSignature. Here, v ∉ {27, 28}.
+    await db().cheque.update({ where: { bookId_i: { bookId: book.id, i: 0 } }, data: { v: 29 } });
+    const expiredBefore = await db().demoReceiverEvent.count({ where: { type: "cheque.expired" } });
+    await advance(6);
+    const first = async () => db().cheque.findUniqueOrThrow({ where: { bookId_i: { bookId: book.id, i: 0 } } });
+    await tickUntil(async () => (await first()).lastRevert === "BadChequeSignature");
+    const c = await first();
+    expect(c.status).toBe("UPCOMING");   // not a bounce: nothing was sent
+    expect(c.attempts).toBe(0);
+    expect(c.nextAttemptAt!.getTime()).toBeGreaterThan(Date.now() + 30_000);   // not re-checked on every pass
+    const view = (await request(server).get(`/v1/chequebooks/${book.id}`).expect(200)).body;
+    expect(view.cheques[0].lastRevert).toBe("BadChequeSignature");
+    expect(view.cheques[1].lastRevert).toBeNull();
+
+    await advance(120);
+    await tickUntil(async () => (await first()).status === "EXPIRED");
+    await tickUntil(async () => (await db().demoReceiverEvent.count({ where: { type: "cheque.expired" } })) > expiredBefore);
+    const ev = await db().webhookDelivery.findFirst({ where: { eventId: `expired:${c.id}` } });
+    expect((ev?.payload as any)?.data?.lastRevert).toBe("BadChequeSignature");
+    expect((await request(server).get(`/v1/chequebooks/${book.id}`).expect(200)).body.cheques[0].lastRevert).toBe("BadChequeSignature");
+  }, 120_000);
+
   it("route: PQ schedule → route.change_scheduled → delay → auto-activate → route.changed", async () => {
     const a = await login();
     const newPayout = acct(K.payout2).address;

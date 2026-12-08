@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChequeView } from "@chequebook/shared";
 import { CANCELLABLE_STATUSES } from "@chequebook/shared";
 import { shortDateTime, timeHM, toDate } from "@/lib/format.ts";
+import { revertReason } from "@/lib/revert-reason.ts";
 import { Button, ButtonLink } from "./Button.tsx";
 import { ChequeCard } from "./ChequeCard.tsx";
 import { Countdown } from "./Countdown.tsx";
@@ -26,7 +27,9 @@ type Props = {
 function Detail({ c, shown }: { c: ChequeView; shown: ShownStatus }) {
   switch (shown) {
     case "DUE": return <>Due since {timeHM(c.dueAt)}. Cashing usually takes about a minute</>;
-    case "LAPSED": return <>Its cash window closed at {timeHM(c.expiresAt)} without it being cashed</>;
+    case "REFUSED": return <>{revertReason(c.lastRevert ?? "")}. The money hasn&apos;t moved; checked again each minute until {timeHM(c.expiresAt)}</>;
+    case "LAPSED": return c.lastRevert ? <>Its cash window closed at {timeHM(c.expiresAt)}. {revertReason(c.lastRevert)}</>
+      : <>Its cash window closed at {timeHM(c.expiresAt)} without it being cashed</>;
     case "UPCOMING": return <>Can be cashed from {shortDateTime(c.dueAt)}</>;
     case "CASHING": return <>Transaction sent</>;
     case "CASHED": return c.cashTx ? <TxLink hash={c.cashTx} href={c.cashTxUrl} /> : <>Cashed</>;
@@ -40,7 +43,7 @@ function Detail({ c, shown }: { c: ChequeView; shown: ShownStatus }) {
     );
     case "CANCEL_REQUESTED": return <>We&apos;re submitting your cancel</>;
     case "CANCELLED": return c.cancelTx ? <TxLink hash={c.cancelTx} href={c.cancelTxUrl} /> : <>Cancelled</>;
-    case "EXPIRED": return <>Its window ended without enough funds</>;
+    case "EXPIRED": return c.lastRevert ? <>Its window ended uncashed. {revertReason(c.lastRevert)}</> : <>Its window ended without enough funds</>;
   }
 }
 
