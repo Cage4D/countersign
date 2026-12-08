@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { getAddress, isAddress } from "viem";
 
+// In the browser, no JIT: zod probes `new Function("")` to decide, and the web app's CSP (no 'unsafe-eval')
+// reports that probe as a violation on every page that parses. Read when each schema is built, so it comes first.
+// The API keeps the fast path.
+if (typeof window !== "undefined") z.config({ jitless: true });
+
 /** Base primitives. Route-level request/response schemas land with the API (BE-3). */
 export const zAddress = z.string().refine(v => isAddress(v, { strict: false }), "invalid address")
   .transform(v => getAddress(v).toLowerCase() as `0x${string}`);
