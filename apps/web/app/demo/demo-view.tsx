@@ -7,6 +7,7 @@ import { REGISTRY, TUSD8, tusd8Abi, type ChequebookView, type PlanResponse } fro
 import { ButtonLink, CashierStatus, DrillPanel, ErrorCallout, NorthwindPanel, ResultCard, StepTracker, JUDGE_PATH } from "@/components/index.ts";
 import { Spinner } from "@/components/icons.tsx";
 import { api } from "@/lib/api.ts";
+import { loadDemo, loadPresenter, saveDemo, savePresenter, sessionStore } from "@/lib/demo-session.ts";
 import { useDrill } from "@/lib/drill.ts";
 import { toDate } from "@/lib/format.ts";
 import { useApiConfig, useDemoMerchantStatus } from "@/lib/queries.ts";
@@ -29,9 +30,13 @@ export function DemoView({ planId, initialBook, initialPlan }: { planId: string;
   const [presenter, setPresenter] = useState(false);
   const drillRef = useRef<HTMLDivElement>(null);
 
-  // The route notice present when the demo opened doesn't count as step 5.
+  // The route notice present when the demo opened doesn't count as step 5. After a reload, that's the one saved
+  // with the book (demo-session.ts), not whatever is showing now.
   const firstNotice = useRef<string | null | undefined>(undefined);
-  if (firstNotice.current === undefined && nw.data) firstNotice.current = nw.data.routeNotice?.txHash ?? null;
+  if (firstNotice.current === undefined && nw.data) {
+    const saved = bookId ? loadDemo(sessionStore(), bookId).baseline : undefined;
+    firstNotice.current = saved !== undefined ? saved : (nw.data.routeNotice?.txHash ?? null);
+  }
   const notice = nw.data?.routeNotice;
   const freshNotice = !!notice && notice.txHash !== firstNotice.current && (notice.kind === "scheduled" || notice.kind === "changed");
 
@@ -46,6 +51,23 @@ export function DemoView({ planId, initialBook, initialPlan }: { planId: string;
   ];
   const firstOpen = done.slice(0, 5).findIndex(d => !d);
   const current = firstOpen === -1 ? (done[5] ? 6 : 5) : firstOpen;
+
+  // Keep this book's progress for the tab: a reload (or waiting out "Too many requests") must not lose the drill
+  // or the payout-change step, or the result card never appears.
+  const { restore } = drill;
+  useEffect(() => {
+    if (!bookId) return;
+    const saved = loadDemo(sessionStore(), bookId);
+    if (saved.drill) restore(saved.drill);
+  }, [bookId, restore]);
+  useEffect(() => {
+    if (bookId && firstNotice.current !== undefined) saveDemo(sessionStore(), bookId, { baseline: firstNotice.current });
+  }, [bookId, nw.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (bookId && drill.state.phase === "done") saveDemo(sessionStore(), bookId, { drill: drill.state.result });
+  }, [bookId, drill.state]);
+  useEffect(() => { setPresenter(loadPresenter(sessionStore())); }, []);
+  const togglePresenter = (on: boolean) => { setPresenter(on); savePresenter(sessionStore(), on); };
 
   const held = useReadContract({ address: TUSD8, abi: tusd8Abi, functionName: "balanceOf", args: [REGISTRY], query: { enabled: firstOpen === -1, refetchInterval: 15_000 } });
 
@@ -79,7 +101,7 @@ export function DemoView({ planId, initialBook, initialPlan }: { planId: string;
       <aside className="flex flex-col gap-4 lg:sticky" style={{ top: 16 }}>
         <span className="cb-coord">JUDGE PATH</span>
         <StepTracker steps={JUDGE_PATH} current={current} />
-        <label className="cb-check"><input type="checkbox" checked={presenter} onChange={e => setPresenter(e.target.checked)} /> Presenter mode</label>
+        <label className="cb-check"><input type="checkbox" checked={presenter} onChange={e => togglePresenter(e.target.checked)} /> Presenter mode</label>
         <p className="cb-muted" style={{ margin: 0, fontSize: 13 }}>Cashes due cheques without waiting for the minute tick, and opens the drill after cheque 1.</p>
         <CashierStatus />
         {bookId && <ButtonLink size="sm" variant="ghost" href={`/demo?plan=${planId}`} onClick={() => { setBookId(null); setBook(null); }}>Start over</ButtonLink>}

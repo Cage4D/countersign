@@ -12,5 +12,7 @@ export function useDrill() {
     try { setState({ phase: "done", result: await api<DrillResponse>("/demo/drill", { body: {} }) }); }
     catch (error) { setState({ phase: "error", error }); }
   }, []);
-  return { state, run };
+  /** Shows a drill answer kept from earlier in this tab (demo-session.ts), if nothing has run since. */
+  const restore = useCallback((result: DrillResponse) => setState(s => (s.phase === "idle" ? { phase: "done", result } : s)), []);
+  return { state, run, restore };
 }

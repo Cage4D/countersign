@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api.ts";
+import { POLL_MS, pollAfter } from "./poll.ts";
 
 /** The part of GET /v1/health the frontend reads. */
 export type Health = {
@@ -37,5 +38,5 @@ export function cashierState(h: Health | undefined, now: number): CashierState {
 
 /** GET /v1/health every 30 s while `enabled` (it reads the chain and the DB, so only where it's shown). */
 export function useHealth(enabled = true) {
-  return useQuery({ queryKey: ["health"], queryFn: () => api<Health>("/health"), enabled, refetchInterval: 30_000, staleTime: 15_000 });
+  return useQuery({ queryKey: ["health"], queryFn: () => api<Health>("/health"), enabled, refetchInterval: q => pollAfter(POLL_MS.health, q.state.error), staleTime: 15_000 });
 }

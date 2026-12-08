@@ -21,11 +21,18 @@ export function BookView({ id, lowBalance, onData }: { id: string; lowBalance: b
   const now = useNow(1000);
   useEffect(() => { if (book.data) onData?.(book.data); }, [book.data]); // eslint-disable-line react-hooks/exhaustive-deps
   if (book.isPending) return <Shell><p className="cb-muted flex items-center gap-2"><Spinner />Loading your cheque book…</p></Shell>;
-  if (book.error || !book.data) {
+  // A failed refresh (a 429, a network blip) keeps the last good book on screen; only a first load that failed,
+  // or a book that's gone, shows the error.
+  if (!book.data || isApiError(book.error, "NOT_FOUND")) {
     return <Shell><ErrorCallout error={book.error} message={isApiError(book.error, "NOT_FOUND") ? "We couldn't find this cheque book." : undefined}
       action={<ButtonLink size="sm" href="/books">Your books</ButtonLink>} /></Shell>;
   }
-  return <Shell><Book book={book.data} now={now} lowBalance={lowBalance} refetching={book.isFetching} /></Shell>;
+  return (
+    <Shell>
+      {book.error && <p className="cb-muted" role="status" style={{ margin: "0 0 12px", fontSize: 13 }}>Live updates paused for a moment. Retrying.</p>}
+      <Book book={book.data} now={now} lowBalance={lowBalance} refetching={book.isFetching} />
+    </Shell>
+  );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

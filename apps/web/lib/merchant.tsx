@@ -7,6 +7,7 @@ import { aevum, chequeRegistryAbi, REGISTRY, TX_TYPE, type ChequeView, type Merc
 import { KeyCardUnlockDialog, WrongPassphraseError } from "@/components/KeyCardUnlockDialog.tsx";
 import { api, isApiError } from "./api.ts";
 import { publicClient } from "./chain.ts";
+import { pollAfter } from "./poll.ts";
 import { keycard, KeyCardError } from "./keycard/client.ts";
 import type { KeyCardInfo } from "./keycard/types.ts";
 
@@ -40,18 +41,18 @@ export function useMe() {
       }
     },
     enabled: status === "connected",
-    refetchInterval: q => (q.state.data?.state === "merchant" ? 15_000 : false),
+    refetchInterval: q => (q.state.data?.state === "merchant" ? pollAfter(15_000, q.state.error) : false),
   });
 }
 
 export function useMyPlans(enabled = true) {
-  return useQuery({ queryKey: mk.plans, queryFn: () => api<{ plans: PlanView[] }>("/merchants/me/plans"), enabled, refetchInterval: 20_000 });
+  return useQuery({ queryKey: mk.plans, queryFn: () => api<{ plans: PlanView[] }>("/merchants/me/plans"), enabled, refetchInterval: q => pollAfter(20_000, q.state.error) });
 }
 export function useMyBooks(enabled = true) {
-  return useQuery({ queryKey: mk.books, queryFn: () => api<{ books: MerchantBook[] }>("/merchants/me/chequebooks?limit=50"), enabled, refetchInterval: 15_000 });
+  return useQuery({ queryKey: mk.books, queryFn: () => api<{ books: MerchantBook[] }>("/merchants/me/chequebooks?limit=50"), enabled, refetchInterval: q => pollAfter(15_000, q.state.error) });
 }
 export function useDeliveries(enabled = true) {
-  return useQuery({ queryKey: mk.deliveries, queryFn: () => api<{ deliveries: Delivery[] }>("/merchants/me/deliveries?limit=50"), enabled, refetchInterval: 5_000 });
+  return useQuery({ queryKey: mk.deliveries, queryFn: () => api<{ deliveries: Delivery[] }>("/merchants/me/deliveries?limit=50"), enabled, refetchInterval: q => pollAfter(5_000, q.state.error) });
 }
 
 /** Key cards stored in this browser (public data only, from the worker). */

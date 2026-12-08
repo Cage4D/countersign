@@ -42,7 +42,9 @@ The replay attack reverts with `BadPQSignature` only while its specimen is under
 
 The result card appears once steps 1–5 are done: cashed, cancelled, blocked attempts, 0 allowances, tUSD8 held by the registry (read live), cheques written with 0 gas.
 
-Refreshing keeps your place (`/demo?plan=1&book=<id>`). "Start over" begins a new book.
+Refreshing keeps your place (`/demo?plan=1&book=<id>`), including the drill's result, the payout-change step and presenter mode, so the result card still appears after a reload in the same tab. "Start over" begins a new book.
+
+Request budget: the API allows 60 requests a minute per IP, and the presenter's tabs share it. `/demo` with a live book polls about 30 a minute (the book every 4 s, Northwind's site every 8 s, the payer's notice every 15 s, the cashier status every 30 s), which leaves room for the merchant console in the second tab. After a 429 every poll waits at least 20 s, and the page keeps showing the last data it had.
 
 Timing: payout changes activate 120 s after mining plus one relay tick. Cheque 2 is due 2 min after cheque 1.
 
@@ -57,6 +59,7 @@ Optionally remove Northwind's key card from the presenter browser (`/merchant/se
 |---|---|---|
 | Cheque stuck on "Cashing…" | txtrack tick paused or indexer behind | `make cron-resume`, check `/v1/health` |
 | Cheque "Bounced, retrying" | payer had < 0.50 tUSD8 | Faucet is once per address: use a fresh wallet A or send tUSD8 |
+| "Live updates paused for a moment" on the book | the presenter's IP hit 60 requests/min (extra tabs, scripts, curl loops) | Close other tabs on the site and wait; polling slows down by itself and resumes. A reload is safe: the page keeps its place |
 | Drill: "cooling down" | 1 run per 30 s per IP, 20 per hour | Wait and retry |
 | Replay shows `PQDeadlinePassed` | specimen older than 23 h | `make drill` |
 | "That key card doesn't belong to this merchant" | wrong card imported | Compare fingerprints on `/merchant/settings`; re-import `.secrets/northwind.keycard.json` |

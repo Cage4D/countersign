@@ -33,7 +33,7 @@ export function PlanView({ planId, onWritten, initial }: { planId: string; onWri
   if (plan.isPending) {
     return <Shell><p className="cb-muted flex items-center gap-2"><Spinner />Loading the plan…</p></Shell>;
   }
-  if (plan.error || !plan.data) {
+  if (!plan.data) { // a failed refresh keeps the plan on screen
     return <Shell><ErrorCallout error={plan.error} action={<ButtonLink size="sm" href="/">Back home</ButtonLink>} /></Shell>;
   }
   const p = plan.data;
