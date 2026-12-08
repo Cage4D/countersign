@@ -1,6 +1,6 @@
 # Phase Report: FE-6 Fix list, agent as payer
 
-**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. Three items wait on you (below): the merchant e2e (8), the `ALLOW_LOCAL_SIWE` flag (13) and deploying the agent wallet (14). Sign out everywhere (11) was built after you approved the design.
+**Result:** every item on the FE-6 fix list that didn't need a decision from you is done, tested and pushed to `main`. The hero flows from start to end with no holds, payers see when cashing is stalled and can cancel without the relayer, wallet errors have their own copy, onboarding shows one step at a time, and an AI agent can pay a plan from a capped smart wallet. Two items wait on you (below): the merchant e2e (8) and deploying the agent wallet (14). Sign out everywhere (11) was built after you approved the design, and the `ALLOW_LOCAL_SIWE` flag (13) is merged with the Vercel variable set.
 
 ## Checks
 | Check | Result |
@@ -53,8 +53,11 @@ Other commits on `main` in this period (`e3ef446`, `500c4d0`, `ac18b68`, `0f3611
 | # | Item | What's needed |
 |---|---|---|
 | 8 | Merchant flow e2e | How to provide a test merchant and a funded test admin key through env (never committed). Nothing built yet beyond the key-card tick spec |
-| 13 | `ALLOW_LOCAL_SIWE` | Done on branch `fe6-allow-local-siwe` (`4e69166`), not merged: localhost SIWE is accepted only when the flag is on (default off). Merging it without setting `ALLOW_LOCAL_SIWE=true` on chequebook-api in Vercel would stop local sign-in against the deployed API. Needs your OK to change the Vercel env |
 | 14 | Deploy `AgentWallet` on Aevum | Your OK to deploy (one transaction from an owner key, ~1.2M gas), then fund it with a little tUSD8 and the agent with tQDAY |
+
+### P4, item 13: `ALLOW_LOCAL_SIWE` (`6c2b63f`)
+- The API accepts a localhost / 127.0.0.1 / [::1] SIWE domain only when `ALLOW_LOCAL_SIWE` is on (default off), and its error lists localhost only then. 5 tests, 2 of which fail on the old code.
+- `ALLOW_LOCAL_SIWE=true` is set on chequebook-api (production) and the deploy picked it up: in production a `localhost:3000` sign-in gets a session and a foreign domain gets 401.
 
 ### P4, item 11: sign out everywhere (`72036d7`, built as approved)
 - **Store.** A new table `SessionEpoch { admin (lowercase address, primary key), epoch Int default 0, updatedAt }`. Keyed by admin address rather than on `Merchant`, because an admin who hasn't registered yet has a session but no merchant row. Additive migration, no backfill.
