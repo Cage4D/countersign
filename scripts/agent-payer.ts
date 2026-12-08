@@ -17,8 +17,9 @@
  *   pnpm --filter @chequebook/scripts agent-payer setcaps --per 0.5 --total 3 | setagent [address]
  *       owner changes the limits, or gives the wallet a new agent key (no address: AGENT_PRIVATE_KEY's, i.e. undo a revoke).
  *       env: OWNER_PRIVATE_KEY, AGENT_WALLET
- *   pnpm --filter @chequebook/scripts agent-payer fund 1.5
- *       sends tUSD8 to the agent wallet from FUNDER_PRIVATE_KEY (for Demo Day: Northwind's payout, DEMO_PAYOUT_PRIVATE_KEY).
+ *   pnpm --filter @chequebook/scripts agent-payer fund 1.5 [--to 0x…]
+ *       sends tUSD8 from FUNDER_PRIVATE_KEY (for Demo Day: Northwind's payout, DEMO_PAYOUT_PRIVATE_KEY) to the agent
+ *       wallet, or with --to to any address (e.g. the presenter's payer wallet while the faucet is dry).
  *       env: FUNDER_PRIVATE_KEY, AGENT_WALLET
  * Optional env: RPC_URL (e.g. an anvil fork of Aevum), API_BASE (default the deployed API), WEB_BASE.
  */
@@ -55,12 +56,13 @@ try {
     const a = getAddress(arg ?? privateKeyToAccount(env("AGENT_PRIVATE_KEY") as Hex).address);
     console.log(`agent is now ${a}: ${await owner().setAgent(env("AGENT_WALLET") as Address, a)}`);
   } else if (cmd === "fund" && arg) {
-    const r = await fundWallet({ funderKey: env("FUNDER_PRIVATE_KEY") as Hex, wallet: env("AGENT_WALLET") as Address, amount: parseLimit(arg), rpcUrl });
-    console.log(`sent ${usd(parseLimit(arg))} from ${r.from}: ${r.hash}\n  agent wallet now ${usd(r.walletBalance)}, sender has ${usd(r.funderBalance)} left`);
+    const to = getAddress(flag("--to") ?? env("AGENT_WALLET"));
+    const r = await fundWallet({ funderKey: env("FUNDER_PRIVATE_KEY") as Hex, wallet: to, amount: parseLimit(arg), rpcUrl });
+    console.log(`sent ${usd(parseLimit(arg))} from ${r.from}: ${r.hash}\n  ${to} now holds ${usd(r.walletBalance)}, sender has ${usd(r.funderBalance)} left`);
   } else if (cmd === "revoke") {
     console.log(`agent revoked: every cheque it wrote stops verifying. ${await owner().revoke(env("AGENT_WALLET") as Address)}`);
   } else {
-    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke | setcaps --per 0.5 --total 3 | setagent [address] | fund <amount>");
+    console.error("usage: agent-payer deploy [--per 0.5 --total 1.5] | status | pay <planId> [--dry-run] | revoke | setcaps --per 0.5 --total 3 | setagent [address] | fund <amount> [--to 0x…]");
     process.exit(1);
   }
 } catch (e: any) {
