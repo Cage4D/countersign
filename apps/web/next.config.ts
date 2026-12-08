@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** The API is proxied through this origin so the SIWE cookie is first-party (spec §3). */
-const API_ORIGIN = process.env.API_ORIGIN ?? "https://chequebook-api.vercel.app";
+const API_ORIGIN = process.env.API_ORIGIN ?? "https://countersign-api.vercel.app";
 const RPC = "https://rpc-test.qday.info";
 const dev = process.env.NODE_ENV !== "production";
 

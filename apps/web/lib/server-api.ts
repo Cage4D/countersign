@@ -1,5 +1,5 @@
 /** Server components only. */
-const API_ORIGIN = process.env.API_ORIGIN ?? "https://chequebook-api.vercel.app";
+const API_ORIGIN = process.env.API_ORIGIN ?? "https://countersign-api.vercel.app";
 
 /**
  * Server-side read of a public API route, used to render the first paint with data.

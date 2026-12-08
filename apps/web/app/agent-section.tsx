@@ -3,7 +3,7 @@ import { TxLink } from "@/components/TxLink.tsx";
 import { AGENT_RUN } from "@/lib/agent-run.ts";
 import { explorerAddress, shortAddr } from "@/lib/format.ts";
 
-const DOCS = "https://github.com/Cage4D/cheque-book/blob/main/docs/INTEGRATION.md#8-agent-as-payer-an-ai-agent-pays-under-a-hard-cap";
+const DOCS = "https://github.com/Cage4D/countersign/blob/main/docs/INTEGRATION.md#8-agent-as-payer-an-ai-agent-pays-under-a-hard-cap";
 
 const POINTS: [string, string][] = [
   ["Limits enforced on-chain", "You set what the agent may spend per cheque and in total. The wallet checks every cheque against both on-chain, and a cheque it hasn't approved can't be cashed, so a runaway agent can't spend past them."],

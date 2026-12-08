@@ -4,7 +4,7 @@
  *     stored + read back; a book with one forged cheque is rejected (INVALID_SIGNATURE)
  *  2. Northwind admin signs in (SIWE), sets its name, and runs a PQ payout change through the relayer:
  *     schedule (ML-DSA-65 signed with the key card) → mined → cancel → mined. Payout ends unchanged.
- * Usage: pnpm --filter @chequebook/scripts api-smoke [https://chequebook-api.vercel.app]
+ * Usage: pnpm --filter @chequebook/scripts api-smoke [https://countersign-api.vercel.app]
  * Env (.env): DEMO_ADMIN_PRIVATE_KEY; key card in .secrets/northwind.keycard.json
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -14,7 +14,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 import { aevum, chequeBook, chequeRegistryAbi, mldsa65Sign, REGISTRY } from "@chequebook/shared";
 
-const BASE = (process.argv[2] ?? process.env.API_BASE ?? "https://chequebook-api.vercel.app").replace(/\/$/, "") + "/v1";
+const BASE = (process.argv[2] ?? process.env.API_BASE ?? "https://countersign-api.vercel.app").replace(/\/$/, "") + "/v1";
 const root = new URL("..", import.meta.url).pathname;
 const pub = createPublicClient({ chain: aevum, transport: http(process.env.RPC_URL ?? aevum.rpcUrls.default.http[0]) });
 const out: Record<string, any> = { base: BASE, at: new Date().toISOString() };

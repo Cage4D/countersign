@@ -10,7 +10,7 @@ import { api } from "@/lib/api.ts";
 import { shortDateTime, timeHMS } from "@/lib/format.ts";
 import { mk, useDeliveries, type Me } from "@/lib/merchant.tsx";
 
-const DOCS = "https://github.com/Cage4D/cheque-book/blob/main/docs/WEBHOOKS.md";
+const DOCS = "https://github.com/Cage4D/countersign/blob/main/docs/WEBHOOKS.md";
 
 export function Webhooks({ me }: { me: Me }) {
   return (

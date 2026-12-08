@@ -4,14 +4,14 @@
  *   pnpm --filter @chequebook/scripts cron-jobs status   # last status / next run for each job
  *   pnpm --filter @chequebook/scripts cron-jobs pause    # disable (e.g. to save Neon compute hours)
  *   pnpm --filter @chequebook/scripts cron-jobs resume
- * Env (.env): CRONJOB_API_KEY, TICK_SECRET, API_BASE (default https://chequebook-api.vercel.app).
+ * Env (.env): CRONJOB_API_KEY, TICK_SECRET, API_BASE (default https://countersign-api.vercel.app).
  * API: https://docs.cron-job.org/rest-api.html (100 requests/day; PUT /jobs max 1/s and 5/min).
  * Secrets are read from .env and never printed.
  */
 const API = "https://api.cron-job.org";
 const KEY = process.env.CRONJOB_API_KEY;
 const TICK_SECRET = process.env.TICK_SECRET;
-const BASE = (process.env.API_BASE ?? "https://chequebook-api.vercel.app").replace(/\/$/, "");
+const BASE = (process.env.API_BASE ?? "https://countersign-api.vercel.app").replace(/\/$/, "");
 const JOBS = ["index", "relay", "txtrack", "webhooks"] as const;
 const title = (j: string) => `chequebook-tick-${j}`;
 if (!KEY) { console.error("CRONJOB_API_KEY missing in .env (console.cron-job.org → Settings → API)"); process.exit(2); }

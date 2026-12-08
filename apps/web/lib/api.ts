@@ -3,7 +3,7 @@ import { noteServerDate } from "./server-clock.ts";
 
 /**
  * Same-origin client. Everything goes through the /v1 rewrite (next.config.ts), so the
- * merchant's cb_session cookie is first-party. Never call chequebook-api.vercel.app directly.
+ * merchant's cb_session cookie is first-party. Never call countersign-api.vercel.app directly.
  */
 export class ApiError extends Error {
   constructor(readonly code: ApiErrorCode | (string & {}), message: string, readonly status: number) {

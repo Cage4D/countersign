@@ -13,7 +13,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { createSiweMessage } from "viem/siwe";
 import { aevum, chequeRegistryAbi, mldsa65Sign, pqDigest, pqParamsHash, REGISTRY } from "@chequebook/shared";
 
-const BASE = (process.argv[2] ?? process.env.API_BASE ?? "https://chequebook-api.vercel.app").replace(/\/$/, "") + "/v1";
+const BASE = (process.argv[2] ?? process.env.API_BASE ?? "https://countersign-api.vercel.app").replace(/\/$/, "") + "/v1";
 const root = new URL("..", import.meta.url).pathname;
 const pub = createPublicClient({ chain: aevum, cacheTime: 0, transport: http(process.env.RPC_URL ?? aevum.rpcUrls.default.http[0]) });
 const admin = privateKeyToAccount(process.env.DEMO_ADMIN_PRIVATE_KEY as Hex);

@@ -12,7 +12,7 @@ import { aevum } from "@chequebook/shared";
 
 const domain = process.argv[2];
 if (!domain) { console.error("usage: verify-domain <domain> [api base]"); process.exit(2); }
-const BASE = (process.argv[3] ?? process.env.API_BASE ?? "https://chequebook-api.vercel.app").replace(/\/$/, "") + "/v1";
+const BASE = (process.argv[3] ?? process.env.API_BASE ?? "https://countersign-api.vercel.app").replace(/\/$/, "") + "/v1";
 const admin = privateKeyToAccount(process.env.DEMO_ADMIN_PRIVATE_KEY as Hex);
 const pub = createPublicClient({ chain: aevum, transport: http(process.env.RPC_URL ?? aevum.rpcUrls.default.http[0]) });
 let cookie = "";

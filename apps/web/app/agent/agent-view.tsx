@@ -16,7 +16,7 @@ import { useWallet } from "@/lib/wallet.ts";
 
 const WALLET = getAddress(AGENT_RUN.wallet);
 const ZERO = "0x0000000000000000000000000000000000000000";
-const DOCS = "https://github.com/Cage4D/cheque-book/blob/main/docs/INTEGRATION.md#8-agent-as-payer-an-ai-agent-pays-under-a-hard-cap";
+const DOCS = "https://github.com/Cage4D/countersign/blob/main/docs/INTEGRATION.md#8-agent-as-payer-an-ai-agent-pays-under-a-hard-cap";
 /** "1.5 tUSD8"; at least one decimal. */
 const usd = (v: bigint) => { const s = formatUnits(v, 6); return `${s.includes(".") ? s : `${s}.0`} tUSD8`; };
 

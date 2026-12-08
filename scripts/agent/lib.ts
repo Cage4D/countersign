@@ -25,7 +25,7 @@ export function agentWalletArtifact() {
   return artifact!;
 }
 
-export const DEFAULT_API = "https://chequebook-api.vercel.app";
+export const DEFAULT_API = "https://countersign-api.vercel.app";
 export const AEVUM_ID = 44005;
 
 export class AgentError extends Error {
@@ -64,7 +64,7 @@ const human = (sec: number) => sec % 86400 === 0 ? `${sec / 86400} day${sec === 
 export function createAgent(cfg: AgentConfig) {
   const rpcUrl = cfg.rpcUrl ?? aevum.rpcUrls.default.http[0];
   const api = (cfg.apiBase ?? DEFAULT_API).replace(/\/$/, "") + "/v1";
-  const web = (cfg.webBase ?? "https://chequebook-web.vercel.app").replace(/\/$/, "");
+  const web = (cfg.webBase ?? "https://countersign-web.vercel.app").replace(/\/$/, "");
   const pub = createPublicClient({ chain: aevum, cacheTime: 0, transport: http(rpcUrl) }) as PublicClient;
   const wallet = getAddress(cfg.wallet);
   const abi = agentWalletArtifact().abi;

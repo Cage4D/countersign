@@ -2,7 +2,7 @@
 
 > Companion to [CHEQUEBOOK_SPEC.md](CHEQUEBOOK_SPEC.md) (product) and [CHEQUEBOOK_BACKEND_SPEC.md](CHEQUEBOOK_BACKEND_SPEC.md) (backend, **done**: phases BE-0 to BE-5). This file covers **only the frontend**.
 >
-> - **What it builds against:** the live API at `https://chequebook-api.vercel.app/v1`, documented in [API.md](API.md), and the `@chequebook/shared` workspace package.
+> - **What it builds against:** the live API at `https://countersign-api.vercel.app/v1`, documented in [API.md](API.md), and the `@chequebook/shared` workspace package.
 > - **Builder:** Cage4D (solo). Dev environment: **WSL (Ubuntu)**, Node 22, pnpm.
 > - **Target:** QDay Aevum testnet (chain 44005). **Submission Dec 10, 2026**; Demo Day Dec 15.
 >
@@ -52,14 +52,14 @@ Chain facts the UI must respect:
 
 ## 3. Talking to the API (required architecture)
 
-**Proxy the API through the frontend origin. Don't call `chequebook-api.vercel.app` from the browser.**
+**Proxy the API through the frontend origin. Don't call `countersign-api.vercel.app` from the browser.**
 
 Why:
-- `vercel.app` is on the Public Suffix List, so `chequebook-web.vercel.app` and `chequebook-api.vercel.app` are **different sites**.
+- `vercel.app` is on the Public Suffix List, so `countersign-web.vercel.app` and `countersign-api.vercel.app` are **different sites**.
 - The merchant session is an httpOnly cookie (`cb_session`). Cross-site, it's a third-party cookie, which Safari, Firefox (ETP) and Brave block outright, and Chrome increasingly restricts. Merchant sign-in would silently fail for some judges.
 
 How:
-- `next.config` rewrites: `{ source: "/v1/:path*", destination: "https://chequebook-api.vercel.app/v1/:path*" }`. The browser only ever sees the frontend origin, so the cookie is first-party.
+- `next.config` rewrites: `{ source: "/v1/:path*", destination: "https://countersign-api.vercel.app/v1/:path*" }`. The browser only ever sees the frontend origin, so the cookie is first-party.
 - The client uses relative URLs: `fetch("/v1/plans/1", { credentials: "include" })`.
 - **SIWE `domain` = the frontend host** (`window.location.host`). The API accepts `FRONTEND_ORIGIN`'s host, so **set `FRONTEND_ORIGIN` on the API project to the deployed frontend URL and redeploy the API** (FE-0 task; §12).
 - FE-0 check: the API rate-limits by the first `x-forwarded-for` entry. Confirm that through the rewrite it's still the end user's IP, not one shared Vercel IP. If it isn't, **stop and report**; the backend needs a small change.
@@ -460,7 +460,7 @@ Cashing delay (book page, not an error): when a cheque is due and the relay, txt
 
 | Phase | Target (UTC) | Work | Exit criteria |
 |---|---|---|---|
-| **FE-0 Scaffold + plumbing** | Dec 7 | `apps/web` Next.js app; `@chequebook/shared` wired (`transpilePackages`); wagmi with the `aevum` chain (legacy txs) + network switch; **`/v1` rewrite proxy**; API client + react-query + error mapping; design tokens and core components (§9); deployed as Vercel project `chequebook-web` (root `apps/web`); **API `FRONTEND_ORIGIN` set to it + API redeployed**; check the client IP passes through the proxy | Deployed URL shows `/` and live `/v1/config` data through the proxy; SIWE sign-in works **in Safari and Chrome** (cookie first-party); wrong network is detected |
+| **FE-0 Scaffold + plumbing** | Dec 7 | `apps/web` Next.js app; `@chequebook/shared` wired (`transpilePackages`); wagmi with the `aevum` chain (legacy txs) + network switch; **`/v1` rewrite proxy**; API client + react-query + error mapping; design tokens and core components (§9); deployed as Vercel project `countersign` (root `apps/web`); **API `FRONTEND_ORIGIN` set to it + API redeployed**; check the client IP passes through the proxy | Deployed URL shows `/` and live `/v1/config` data through the proxy; SIWE sign-in works **in Safari and Chrome** (cookie first-party); wrong network is detected |
 | **FE-1 Payer path** | Dec 8 | `/p/[planId]` (badges, schedule, cheque previews, "Signing i of N", faucet button), `/book/[id]` (polling, statuses, notices, cancel, cancel-remaining), `/r/...`, `/books` | From a fresh browser: write 3 cheques on plan 1 and see #1 cash (cron resumed or nudge); cancel #3 → `CANCELLED`; receipt renders; works on mobile |
 | **FE-2 Merchant console** | Dec 8 | Key card (worker keygen, scrypt + AES-GCM, IndexedDB, download/import incl. the demo card, self-test); onboarding/register via the admin wallet; dashboard: plans (create/deactivate via wallet), books, payout change / cancel / rotate (PQ), webhooks (secret once, test, log), domain, CSV | A **new** merchant registered from the browser (tx link, ML-DSA verified on-chain); a PQ payout change scheduled and activated; webhook test OK; the key card never appears in network traffic (checked in DevTools) |
 | **FE-3 Drill + Northwind + split screen** | Dec 9 | `/drill`, `/demo-merchant`, `/demo` (step tracker, presenter mode, auto-nudge, result card) | The **full judge path (product §4) in ≤ 75 s** from a fresh browser on the deployed site, twice in a row |

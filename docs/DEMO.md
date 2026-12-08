@@ -1,12 +1,12 @@
 # Demo runbook
 
-The live demo runs on **https://chequebook-web.vercel.app/demo**: the payer flow on the left, Northwind Hosting's own site on the right, and the judge path on top.
+The live demo runs on **https://countersign-web.vercel.app/demo**: the payer flow on the left, Northwind Hosting's own site on the right, and the judge path on top.
 
 ## 1. About an hour before
 ```bash
 make cron-resume          # cashing needs the relay, txtrack and index ticks
 make cron-status
-curl -s https://chequebook-api.vercel.app/v1/health
+curl -s https://countersign-api.vercel.app/v1/health
 ```
 - `/v1/health` must say `"status":"ok"` with an empty `staleTicks`. If `lagBlocks` is large, wait for the indexer to catch up before going on stage.
   - Without the **txtrack** tick, the demo nudge sends the cash transaction but the cheque stays on "Cashing…" in the UI.

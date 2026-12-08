@@ -1,6 +1,6 @@
 # Workflows
 
-Each flow lists who signs what and which transactions hit Aevum. Endpoints are under `https://chequebook-api.vercel.app/v1` (see [API.md](API.md)).
+Each flow lists who signs what and which transactions hit Aevum. Endpoints are under `https://countersign-api.vercel.app/v1` (see [API.md](API.md)).
 
 ## 1. Register a merchant and seal the payout route (ML-DSA-65)
 1. The browser generates an ML-DSA-65 key card (noble `ml_dsa65`). The secret key **never leaves the browser**.

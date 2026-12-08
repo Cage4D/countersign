@@ -1,6 +1,6 @@
 # API handoff (for the frontend session)
 
-**Base:** `https://chequebook-api.vercel.app/v1`
+**Base:** `https://countersign-api.vercel.app/v1`
 - Interactive docs: `/v1/docs`
 - OpenAPI 3.1: `/v1/openapi.json`
 

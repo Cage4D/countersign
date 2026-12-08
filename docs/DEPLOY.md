@@ -33,7 +33,7 @@ make seed-demo           # Northwind Hosting: ML-DSA key card in .secrets/, regi
 2. In the project, open **Storage → Create Database → Neon (free)**, choose region **iad1**, connect it to **Production**, and keep the default prefix. This adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
 3. Set the production env vars from `.env` with the CLI, so values never leave your shell:
    ```bash
-   cd apps/api && vercel link --project chequebook-api
+   cd apps/api && vercel link --project countersign-api
    for k in RPC_URL CHAIN_ID CONFIRMATIONS LOG_CHUNK DEMO_MODE FRONTEND_ORIGIN TICK_BUDGET_MS PG_POOL_MAX RATE_LIMIT_PER_MIN; do printf %s "${!k}" | vercel env add $k production; done
    for k in RELAYER_PRIVATE_KEY ATTESTOR_PRIVATE_KEY DEMO_ADMIN_PRIVATE_KEY DEMO_FUNDER_PRIVATE_KEY WEBHOOK_SECRET_KEY JWT_SECRET TICK_SECRET; do printf %s "${!k}" | vercel env add $k production --sensitive; done
    ```
@@ -63,8 +63,8 @@ make test-backend        # jobs + API tests (Aevum fork via anvil, throwaway DB 
 ## Current deployment
 | Item | Value |
 |---|---|
-| API | https://chequebook-api.vercel.app/v1 (docs: `/v1/docs`) |
+| API | https://countersign-api.vercel.app/v1 (docs: `/v1/docs`) |
 | Registry | `0x2eaa68A154b7C8535012B678fd863921b0C84aff` |
 | Adapter | `0xC16Ad6ec8EC9705F552035C5d2f73F212EdC3259` |
-| Vercel | project `chequebook-api` (team cage4ds-projects), Node 22 |
+| Vercel | project `countersign-api` (team cage4ds-projects), Node 22 |
 | cron-job.org | jobs #8984759–#8984762 |

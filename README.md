@@ -10,8 +10,8 @@ A customer writes a small book of dated **tUSD8** cheques to a business in one s
 
 Changing that address needs the business's post-quantum key, takes effect only after a delay, and triggers notices. A stolen everyday wallet key can't redirect a single cheque.
 
-- **API:** https://chequebook-api.vercel.app/v1 (docs: `/v1/docs`)
-- **Frontend:** https://chequebook-web.vercel.app (split-screen demo at [`/demo`](https://chequebook-web.vercel.app/demo), runbook in [docs/DEMO.md](docs/DEMO.md))
+- **API:** https://countersign-api.vercel.app/v1 (docs: `/v1/docs`)
+- **Frontend:** https://countersign-web.vercel.app (split-screen demo at [`/demo`](https://countersign-web.vercel.app/demo), runbook in [docs/DEMO.md](docs/DEMO.md))
 - **Builder:** Cage4D, Aevum Builder Challenge #1 (QDay / DoraHacks)
 
 > **Proof it runs on Aevum:** [docs/PROOF.md](docs/PROOF.md) lists every demo transaction (registration sealed with ML-DSA-65, cash, bounce, retry, gasless cancel, two Q-Day drill reverts, payout change) with explorer links and gas, read back from the chain. How it uses Aevum: [docs/INTEGRATION.md](docs/INTEGRATION.md).
@@ -40,7 +40,7 @@ A summary of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). No state lives in mem
 ```mermaid
 flowchart LR
   subgraph Browser
-    FE["Next.js frontend<br/>chequebook-web.vercel.app"]
+    FE["Next.js frontend<br/>countersign-web.vercel.app"]
     KC["ML-DSA-65 key card<br/>(Web Worker + IndexedDB, never sent)"]
     W["Payer / admin wallet (ECDSA)"]
   end
@@ -142,17 +142,17 @@ In this order.
    | `API_BASE` | The API the scripts talk to (the deployed one by default) |
 
    Only testnet keys belong here. To just use the deployed demo you need none of them: the frontend talks to the deployed API.
-3. **Start the cashier:** `make cron-resume`, then `make cron-status`, and check `curl -s https://chequebook-api.vercel.app/v1/health` shows `"status":"ok"` with no `staleTicks`. Without the ticks nothing cashes (the book page says so).
+3. **Start the cashier:** `make cron-resume`, then `make cron-status`, and check `curl -s https://countersign-api.vercel.app/v1/health` shows `"status":"ok"` with no `staleTicks`. Without the ticks nothing cashes (the book page says so).
 4. **Refresh the drill:** `make drill` **within 23 h** of showing it. After that the replay's signed deadline trips first and it reverts with `PQDeadlinePassed` instead of `BadPQSignature`.
 5. **Optional, Northwind's key card (step 5, the legit payout change):** import `DEMO_ADMIN_PRIVATE_KEY` into the presenter's wallet and import `.secrets/northwind.keycard.json` on `/merchant/settings`. `.secrets/` is gitignored and **never committed**; the card is a testnet fixture and exists only on the presenter's machine.
 6. **Open:**
-   - **https://chequebook-web.vercel.app/demo:** the judge path, payer on the left, Northwind's site on the right. Turn on Presenter mode.
+   - **https://countersign-web.vercel.app/demo:** the judge path, payer on the left, Northwind's site on the right. Turn on Presenter mode.
    - `/p/1` to write cheques on their own, `/drill` for the Q-Day drill, `/merchant` for the console, `/demo-merchant` for Northwind's site.
    - The step-by-step runbook and troubleshooting are in [docs/DEMO.md](docs/DEMO.md).
 7. **Afterwards:** `make cron-pause` (saves Neon's free compute).
 
 ## An AI agent pays, inside limits a human set
-An agent can pay plans from its own [`AgentWallet`](contracts/src/agent/AgentWallet.sol). It holds an agent key, and the owner sets a per-cheque limit and a total limit, both enforced on-chain. An MCP server gives a model the agent's tools (list plans, check the wallet, pay a plan, list its books). The owner's powers stay out of it, and the owner revokes from [`/agent`](https://chequebook-web.vercel.app/agent). To see a model pay one plan and get refused on the next:
+An agent can pay plans from its own [`AgentWallet`](contracts/src/agent/AgentWallet.sol). It holds an agent key, and the owner sets a per-cheque limit and a total limit, both enforced on-chain. An MCP server gives a model the agent's tools (list plans, check the wallet, pay a plan, list its books). The owner's powers stay out of it, and the owner revokes from [`/agent`](https://countersign-web.vercel.app/agent). To see a model pay one plan and get refused on the next:
 ```bash
 GEMINI_API_KEY=… pnpm --filter @chequebook/scripts agent-demo     # on a local fork of Aevum; add --scripted to run without a key
 ```
