@@ -411,6 +411,24 @@ It should look like a different company's site: a different logo, palette and ty
 
 Wallet errors: show user rejection as a neutral "Cancelled", not as an error. A wrong chain gets a "Switch network" button.
 
+### 10.1 Wallet errors → user copy (added in FE-6)
+`lib/errors.ts` (`walletError`) walks the whole `cause` chain, so a code wrapped by wagmi or viem is still found. It's shown where the user acted: in the callout of the flow that failed, under **Connect wallet** / **Switch to Aevum** in `WalletPrompt`, and for eight seconds beside the top bar's button.
+
+| Wallet error | Code | Tone | Message |
+|---|---|---|---|
+| 4001 user rejected (or `ACTION_REJECTED`) | `USER_REJECTED` | neutral | "Cancelled." (flows add what was kept, e.g. "Nothing was signed.") |
+| 4100 unauthorized | `WALLET_UNAUTHORIZED` | error | "Your wallet hasn't given this site access to that account. Reconnect it in your wallet, then try again." (signing first asks the wallet for access and retries once) |
+| -32002 request already pending | `WALLET_REQUEST_PENDING` | neutral | "Your wallet already has a request waiting. Open your wallet to finish or close it, then try again." |
+| 4902 chain not added | `CHAIN_UNKNOWN` | error | "Your wallet doesn't know Aevum yet. Add Aevum (44005) in your wallet, or approve adding it when asked." |
+| Chain mismatch (viem `ChainMismatchError`, wagmi `ConnectorChainMismatchError`, `SwitchChainError`) | `WRONG_CHAIN` | error | "Your wallet is on another network. Switch to Aevum (44005)." + Switch button |
+| 4901 chain disconnected | `CHAIN_DISCONNECTED` | error | "Your wallet isn't connected to Aevum right now. Switch to Aevum (44005), then try again." |
+| 4900 disconnected | `WALLET_DISCONNECTED` | error | "Your wallet is disconnected. Unlock it or reconnect, then try again." |
+| 4200 unsupported method | `WALLET_UNSUPPORTED` | error | "Your wallet can't do this. Try MetaMask or Rabby." |
+| Insufficient funds for gas | `INSUFFICIENT_GAS` | error | "Your wallet doesn't have enough tQDAY to pay the gas for this." |
+| Anything else | | error | "Something went wrong. Try again." (logged as `[chequebook] unexpected error`) |
+
+Cashing delay (book page, not an error): when a cheque is due and the relay, txtrack or index tick hasn't run for over 3 minutes (`GET /v1/health`), a notice says *"Cashing is delayed. The cashier hasn't run since HH:MM. Your cheques are safe and will cash when it resumes, within their window."*
+
 ---
 
 ## 11. Quality

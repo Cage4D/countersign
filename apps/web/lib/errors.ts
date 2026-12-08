@@ -1,4 +1,4 @@
-import { BaseError, ChainMismatchError, SwitchChainError, UserRejectedRequestError } from "viem";
+import { BaseError, ChainMismatchError, InsufficientFundsError, SwitchChainError, UserRejectedRequestError } from "viem";
 import { ApiError } from "./api.ts";
 
 export type Tone = "error" | "neutral";
@@ -51,24 +51,52 @@ export function describeError(err: unknown, ctx?: { status?: string }): Describe
     if (d.message === BUSY) console.warn(`[chequebook] API ${err.code} (${err.status})`);
     return d;
   }
-  if (isUserRejection(err)) return { message: "Cancelled.", tone: "neutral", code: "USER_REJECTED" };
-  if (isUnauthorized(err)) return { message: "Your wallet hasn't given this site access to that account. Reconnect it in your wallet, then try again.", tone: "error", code: "WALLET_UNAUTHORIZED", action: "retry" };
-  if (isWrongChain(err)) return { message: "Your wallet is on another network. Switch to Aevum (44005).", tone: "error", code: "WRONG_CHAIN", action: "switch-network" };
+  const w = walletError(err);
+  if (w) return w;
   console.warn("[chequebook] unexpected error", err instanceof BaseError ? err.shortMessage : err);
   return { message: "Something went wrong. Try again.", tone: "error", action: "retry" };
 }
 
+/** Wallet / EIP-1193 / JSON-RPC errors (spec §10, "Wallet errors"). Null if it isn't one we know. */
+export function walletError(err: unknown): Described | null {
+  const w = (message: string, code: string, tone: Tone = "error", action?: ErrorAction): Described => ({ message, tone, code, action });
+  if (isUserRejection(err)) return w("Cancelled.", "USER_REJECTED", "neutral");
+  if (isUnauthorized(err)) return w("Your wallet hasn't given this site access to that account. Reconnect it in your wallet, then try again.", "WALLET_UNAUTHORIZED", "error", "retry");
+  if (hasCode(err, -32002)) return w("Your wallet already has a request waiting. Open your wallet to finish or close it, then try again.", "WALLET_REQUEST_PENDING", "neutral", "retry");
+  if (hasCode(err, 4902) || /unrecognized chain|chain .* not (been )?added/i.test(messages(err))) {
+    return w("Your wallet doesn't know Aevum yet. Add Aevum (44005) in your wallet, or approve adding it when asked.", "CHAIN_UNKNOWN", "error", "switch-network");
+  }
+  if (isWrongChain(err)) return w("Your wallet is on another network. Switch to Aevum (44005).", "WRONG_CHAIN", "error", "switch-network");
+  if (hasCode(err, 4901)) return w("Your wallet isn't connected to Aevum right now. Switch to Aevum (44005), then try again.", "CHAIN_DISCONNECTED", "error", "switch-network");
+  if (hasCode(err, 4900)) return w("Your wallet is disconnected. Unlock it or reconnect, then try again.", "WALLET_DISCONNECTED", "error", "retry");
+  if (hasCode(err, 4200)) return w("Your wallet can't do this. Try MetaMask or Rabby.", "WALLET_UNSUPPORTED");
+  if (isInsufficientFunds(err)) return w("Your wallet doesn't have enough tQDAY to pay the gas for this.", "INSUFFICIENT_GAS");
+  return null;
+}
+
+/** Every error in the cause chain (viem's walk() only works on viem errors; wagmi's and plain objects nest `cause` too). */
+function chain(err: unknown): { code?: unknown; name?: unknown; message?: unknown; shortMessage?: unknown; details?: unknown }[] {
+  const out: object[] = [];
+  let e: unknown = err;
+  for (let i = 0; i < 12 && e && typeof e === "object" && !out.includes(e); i++) { out.push(e); e = (e as { cause?: unknown }).cause; }
+  return out as ReturnType<typeof chain>;
+}
+const hasCode = (err: unknown, code: number) => chain(err).some(e => e.code === code);
+const messages = (err: unknown) => chain(err).map(e => [e.shortMessage, e.message, e.details].filter(x => typeof x === "string").join(" ")).join(" ");
+
 export function isUserRejection(err: unknown): boolean {
-  if (err instanceof BaseError) return !!err.walk(e => e instanceof UserRejectedRequestError || (e as { code?: number })?.code === 4001);
-  return (err as { code?: number })?.code === 4001;
+  return chain(err).some(e => e instanceof UserRejectedRequestError || e.code === 4001 || e.code === "ACTION_REJECTED" || e.name === "UserRejectedRequestError");
 }
 
 /** EIP-1193 4100: the wallet no longer lets this site use the account (or the method). */
 export function isUnauthorized(err: unknown): boolean {
-  if (err instanceof BaseError) return !!err.walk(e => (e as { code?: number })?.code === 4100);
-  return (err as { code?: number })?.code === 4100;
+  return hasCode(err, 4100);
 }
 
 export function isWrongChain(err: unknown): boolean {
-  return err instanceof BaseError && !!err.walk(e => e instanceof ChainMismatchError || e instanceof SwitchChainError);
+  return chain(err).some(e => e instanceof ChainMismatchError || e instanceof SwitchChainError || e.name === "ChainMismatchError" || e.name === "ConnectorChainMismatchError");
+}
+
+export function isInsufficientFunds(err: unknown): boolean {
+  return chain(err).some(e => e instanceof InsufficientFundsError || e.name === "InsufficientFundsError") || /insufficient funds/i.test(messages(err));
 }

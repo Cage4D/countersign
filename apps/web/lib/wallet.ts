@@ -7,7 +7,7 @@ import { aevum } from "@chequebook/shared";
 export function useWallet() {
   const { address, chainId, status } = useAccount();
   const { connect, connectors, isPending: connecting, error: connectError } = useConnect();
-  const { switchChain, switchChainAsync, isPending: switching } = useSwitchChain();
+  const { switchChain, switchChainAsync, isPending: switching, error: switchError } = useSwitchChain();
   const connected = status === "connected" && !!address;
   // Checked after mount so the server render and the first client render agree.
   const [hasWallet, setHasWallet] = useState(true);
@@ -22,6 +22,7 @@ export function useWallet() {
     connecting,
     switching,
     connectError,
+    switchError,
     connect: () => { const c = connectors[0]; if (c) connect({ connector: c, chainId: aevum.id }); },
     switchToAevum: () => switchChain({ chainId: aevum.id, addEthereumChainParameter: addParams }),
     switchToAevumAsync: () => switchChainAsync({ chainId: aevum.id, addEthereumChainParameter: addParams }),
